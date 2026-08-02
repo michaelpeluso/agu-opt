@@ -24,6 +24,7 @@ Module layout:
 """
 
 import argparse
+import platform
 import sys
 from pathlib import Path
 
@@ -46,15 +47,16 @@ from report       import print_report, print_ablation_report
 # Ablation configurations
 # ---------------------------------------------------------------------------
 # Maps config name → frozenset of optimizer names to EXCLUDE.
-# Valid exclude names: 'alg-opt', 'irc-coalesce', 'stack-layout', 'cb'
+# Valid exclude names: 'alg-opt', 'stack-layout', 'cb'
+# (IRC coalescing has no independent toggle — it runs inside the CB plugin,
+# see PLAN.md §2.3 — so excluding 'cb' also excludes IRC.)
 ABLATION_CONFIGS: dict[str, frozenset] = {
     "all":        frozenset(),
     "no-alg-opt": frozenset({"alg-opt"}),
-    "no-irc":     frozenset({"irc-coalesce"}),
     "no-stack":   frozenset({"stack-layout"}),
     "no-cb":      frozenset({"cb"}),
-    "no-npm":     frozenset({"alg-opt", "irc-coalesce", "stack-layout"}),
-    "none":       frozenset({"alg-opt", "irc-coalesce", "stack-layout", "cb"}),
+    "no-npm":     frozenset({"alg-opt", "stack-layout"}),
+    "none":       frozenset({"alg-opt", "stack-layout", "cb"}),
 }
 
 
@@ -238,13 +240,21 @@ def _detect_tools(_args) -> dict:
         perf      = find_tool(["perf"]),
         valgrind  = find_tool(["valgrind"]),
     )
-    # Auto-detect plugins built by CMake in the cpp_port root.
+    # Auto-detect plugins built by CMake in the cpp_port root.  Warn when
+    # missing: the pipeline still runs, but custom ≈ baseline (only mem2reg),
+    # which is misleading on a fresh checkout / new host until rebuilt.
     npm  = CPP_PORT_ROOT / "libNPMPassesPlugin.so"
     cb   = CPP_PORT_ROOT / "libCBRegAllocPlugin.so"
     if npm.exists():
         tools["npm_plugin"] = str(npm)
+    else:
+        print(f"WARNING: {npm.name} not found — alg-opt/stack-layout skipped; "
+              "build the plugins on this host (cmake --build build).")
     if cb.exists():
         tools["cb_plugin"] = str(cb)
+    else:
+        print(f"WARNING: {cb.name} not found — cb regalloc skipped; "
+              "build the plugins on this host (cmake --build build).")
     return tools
 
 
@@ -274,6 +284,14 @@ def _resolve_benchmarks(args) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 def main() -> None:
+    # Default target = whatever this host runs natively (x86_64 on
+    # Windows/WSL, armv7 on a Raspberry Pi); --target overrides for
+    # cross-compilation.
+    host_machine = platform.machine().lower()
+    default_target = next(
+        (name for name, cfg in TARGETS.items() if host_machine in cfg["machines"]),
+        "x86_64")
+
     parser = argparse.ArgumentParser(
         description="cpp_port measurement pipeline",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -285,7 +303,7 @@ def main() -> None:
                        help=f"Run one Embench benchmark. Known: {', '.join(EMBENCH_BENCHMARKS)}")
     group.add_argument("--all", action="store_true",
                        help="Run all Embench benchmarks in sequence")
-    parser.add_argument("--target", choices=list(TARGETS), default="x86_64")
+    parser.add_argument("--target", choices=list(TARGETS), default=default_target)
     parser.add_argument("--k", type=int, default=None,
                         help="Register count (default from target config)")
     parser.add_argument("--func", default=None,
@@ -293,14 +311,15 @@ def main() -> None:
     parser.add_argument("--pi-host", metavar="USER@HOST",
                         help="SSH host for remote ARM execution, e.g. pi@192.168.1.109")
     parser.add_argument("--npm-plugin", metavar="PATH",
-                        help="Path to libNPMPassesPlugin.so; enables IR-level "
-                             "alg-opt and irc-coalesce passes")
+                        help="Path to libNPMPassesPlugin.so; enables the IR-level "
+                             "alg-opt and stack-layout passes")
     parser.add_argument("--cb-plugin", metavar="PATH",
                         help="Path to libCBRegAllocPlugin.so; enables machine-level "
-                             "Chaitin-Briggs register allocation (clang -regalloc=cb)")
+                             "Chaitin-Briggs register allocation with IRC coalescing "
+                             "(clang -regalloc=cb)")
     parser.add_argument("--opt-exclude", metavar="NAMES",
                         help="Comma-separated optimizers to skip, e.g. alg-opt,cb. "
-                             "Valid names: alg-opt, irc-coalesce, stack-layout, cb")
+                             "Valid names: alg-opt, stack-layout, cb")
     parser.add_argument("--ablation", action="store_true",
                         help="Run all optimizer combinations and print a side-by-side "
                              "comparison table.  Results saved to "
@@ -322,7 +341,10 @@ def main() -> None:
         print("ERROR: llvm-link-17 not found; required for Embench benchmarks.")
         sys.exit(1)
 
-    can_run = tgt["can_run"] or bool(args.pi_host)
+    # Binaries are runnable when this host's architecture matches the target
+    # (Windows dispatches into x86-64 WSL; a Pi runs armv7 natively), or when
+    # a remote ARM host is provided.
+    can_run = host_machine in tgt["machines"] or bool(args.pi_host)
     pi_host = args.pi_host or None
 
     benchmarks = _resolve_benchmarks(args)
@@ -331,7 +353,7 @@ def main() -> None:
     opt_exclude: frozenset = frozenset()
     if args.opt_exclude:
         raw = {s.strip() for s in args.opt_exclude.split(",")}
-        valid = {"alg-opt", "irc-coalesce", "stack-layout", "cb"}
+        valid = {"alg-opt", "stack-layout", "cb"}
         unknown = raw - valid
         if unknown:
             parser.error(f"Unknown optimizer names in --opt-exclude: {', '.join(sorted(unknown))}. "

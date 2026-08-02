@@ -75,7 +75,14 @@ def analyze_asm_x86(func_asm: str) -> dict:
         elif src_stack and dst_reg:
             stack_loads  += 1
         elif src_reg and dst_reg:
-            reg_moves    += 1
+            # Exclude frame-pointer prologue/epilogue setup (movq %rsp, %rbp
+            # and its inverse): every -fno-omit-frame-pointer function has
+            # exactly one, and -O2 omits the frame pointer entirely, so
+            # counting them skews allocator comparisons by a constant per
+            # function rather than measuring allocator-inserted copies.
+            sp_fp = {"%rsp", "%esp", "%rbp", "%ebp"}
+            if not (src.split()[0] in sp_fp and dst.split()[0] in sp_fp):
+                reg_moves += 1
 
     return {"instructions": total_instr, "stack_stores": stack_stores,
             "stack_loads": stack_loads,  "reg_moves": reg_moves}
@@ -116,8 +123,15 @@ def analyze_asm_arm(func_asm: str) -> dict:
         if LDR_RE.match(line) and STACK_OP.search(line):
             stack_loads += 1
             continue
-        if MOV_RE.match(line):
-            reg_moves += 1
+        m = MOV_RE.match(line)
+        if m:
+            # Exclude frame-pointer setup/teardown (mov r11, sp / mov sp, r11)
+            # for the same reason as the x86 counter: it is prologue
+            # bookkeeping present once per function under
+            # -fno-omit-frame-pointer, not an allocator-inserted copy.
+            ops = {m.group(1).lower(), m.group(2).lower()}
+            if "sp" not in ops:
+                reg_moves += 1
 
     return {"instructions": total_instr, "stack_stores": stack_stores,
             "stack_loads": stack_loads,  "reg_moves": reg_moves}

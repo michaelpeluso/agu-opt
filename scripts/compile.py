@@ -2,10 +2,17 @@
 compile.py — single-file C → IR → binary compilation pipeline stages.
 
 Public API:
-    CompileResult         dataclass carrying all artifacts from one benchmark run
-    compile_all(...)      run all three variants; return CompileResult
-    apply_opt_passes(...)  shared by embench.py
-    lower_to_binary(...)   shared by embench.py
+    CompileResult              dataclass carrying all artifacts from one benchmark run
+    compile_all(...)           run all three variants; return CompileResult
+    compile_baseline/_custom/_reference(...)  individual variants (used by
+                                pipeline.py's --ablation mode, which compiles
+                                baseline/reference once and re-runs custom per config)
+    apply_opt_passes(...)      shared by embench.py
+    lower_to_binary(...)       shared by embench.py
+    compile_custom_from_ir(...) shared by embench.py — the "run our passes,
+                                then lower" tail end of compile_custom(),
+                                factored out so multi-file (embench) callers
+                                don't duplicate it.
 """
 
 from dataclasses import dataclass, field
@@ -50,14 +57,17 @@ class CompileResult:
 # Shared building blocks
 # ---------------------------------------------------------------------------
 
-def apply_opt_passes(ir: Path, opt: str,
-                     npm_plugin: str | None = None, k: int = 14,
-                     opt_exclude: frozenset = frozenset()) -> dict:
-    """Apply mem2reg → alg-opt → irc-coalesce → stack-layout via LLVM pass plugins.
+def apply_opt_passes(
+    ir: Path,
+    opt: str,
+    npm_plugin: str | None = None,
+    opt_exclude: frozenset = frozenset()
+) -> dict:
+    """Apply mem2reg → alg-opt → stack-layout via LLVM pass plugins.
 
     IR-level passes run through the LLVM New Pass Manager plugin.
     Passes listed in *opt_exclude* are skipped.  Valid exclude names:
-    ``alg-opt``, ``irc-coalesce``, ``stack-layout``, ``cb``.
+    ``alg-opt``, ``stack-layout``, ``cb``.
 
     Returns a dict with pass-stat keys for use in reports.
     """
@@ -66,18 +76,21 @@ def apply_opt_passes(ir: Path, opt: str,
     run([opt, "-passes=mem2reg", str(ir), "-S", "-o", str(ir)])
 
     if npm_plugin:
-        npm_passes = [p for p in ["alg-opt", "irc-coalesce", "stack-layout"]
+        npm_passes = [p for p in ["alg-opt", "stack-layout"]
                       if p not in opt_exclude]
         if npm_passes:
+            # check=False so opt's stderr (e.g. "invalid ELF header" from a
+            # wrong-arch plugin .so) is printed before we bail out.
             r = run(
                 [opt, f"--load-pass-plugin={npm_plugin}",
                  f"--passes={','.join(npm_passes)}",
                  str(ir), "-S", "-o", str(ir)],
-                capture=True,
+                check=False, capture=True,
             )
             sys.stderr.write(r.stderr)
+            if r.returncode:
+                sys.exit(r.returncode)
             stats["alg_swapped"]     = _parse_stat(r.stderr, "swapped: ")
-            stats["irc_eliminated"]  = _parse_stat(r.stderr, "copies eliminated: ")
             stats["stack_reordered"] = _parse_stat(r.stderr, "allocas reordered")
     return stats
 
@@ -87,11 +100,14 @@ def lower_to_binary(ir: Path, asm: Path, binary: Path,
                     compile_flags: list[str],
                     extra_link_flags: list[str] = [],
                     cb_plugin: str | None = None,
-                    opt_exclude: frozenset = frozenset()) -> None:
+                    opt_exclude: frozenset = frozenset(),
+                    k: int | None = None) -> None:
     """Lower *ir* → *asm* and *binary* using *compile_flags*.
 
     *cb_plugin* — path to libCBRegAllocPlugin.so.  Skipped when ``'cb'``
     is in *opt_exclude*.
+    *k* — register budget forwarded to the plugin as ``-mllvm -cb-k=N``
+    (the --k experiment); None leaves the target's real class size.
     """
     tf = target_flags(tgt)
     use_cb = cb_plugin and "cb" not in opt_exclude
@@ -102,7 +118,8 @@ def lower_to_binary(ir: Path, asm: Path, binary: Path,
     )
     plugin_flags: list[str] = (
         ["-Xclang", "-load", "-Xclang", str(cb_plugin),
-         "-mllvm", "-regalloc=cb"]
+         "-mllvm", "-regalloc=cb",
+         *(["-mllvm", f"-cb-k={k}"] if k is not None else [])]
         if use_cb else []
     )
     run([clang, *effective_flags, *tf, *plugin_flags, "-S", str(ir), "-o", str(asm)])
@@ -135,9 +152,9 @@ def compile_custom(src: Path, out_dir: Path, clang: str, opt: str, tgt: dict,
 
     run([clang, *BASE_FLAGS, *tf, "-emit-llvm", "-S", str(src), "-o", str(ir)])
     shutil.copy(ir, pre_ir)
-    stats = apply_opt_passes(ir, opt, npm_plugin, k, opt_exclude=opt_exclude)
+    stats = apply_opt_passes(ir, opt, npm_plugin, opt_exclude=opt_exclude)
     lower_to_binary(ir, asm, binary, clang, tgt, BASE_FLAGS,
-                    cb_plugin=cb_plugin, opt_exclude=opt_exclude)
+                    cb_plugin=cb_plugin, opt_exclude=opt_exclude, k=k)
     return ir, asm, binary, pre_ir, stats
 
 

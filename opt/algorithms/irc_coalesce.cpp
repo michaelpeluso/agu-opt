@@ -27,9 +27,12 @@ bool george_test(const InterferenceGraph &g, uint16_t t, uint16_t s, int k) {
     return true;
 }
 
-int coalesce_pairs(InterferenceGraph &g, UF &uf,
-                   const std::vector<std::pair<uint16_t, uint16_t>> &copies,
-                   int k) {
+int coalesce_pairs(
+    InterferenceGraph &g, 
+    UF &uf,
+    const std::vector<std::pair<uint16_t, uint16_t>> &copies,
+    int k
+) {
     int coalesced = 0;
     for (auto [dst, src] : copies) {
         uint16_t u = uf.find(dst), v = uf.find(src);
@@ -60,6 +63,18 @@ int coalesce_pairs(InterferenceGraph &g, UF &uf,
         ++coalesced;
     }
     return coalesced;
+}
+
+InterferenceGraph from_adjacency(
+    int n, 
+    const std::function<std::unordered_set<unsigned>(int)> &adj_of
+) {
+    InterferenceGraph g(n);
+    for (int u = 0; u < n; ++u)
+        for (unsigned v : adj_of(u))
+            if (v > (unsigned)u)   // add each undirected edge once
+                g.add_edge((uint16_t)u, (uint16_t)v);
+    return g;
 }
 
 } // namespace irc

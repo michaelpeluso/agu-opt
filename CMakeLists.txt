@@ -40,14 +40,16 @@ target_compile_options(algorithms PRIVATE -fPIC)
 #
 # Registers two function passes:
 #   alg-opt       Sethi-Ullman operand reordering
-#   irc-coalesce  Identity-copy elimination (IRC at IR level)
+#   stack-layout  MWPC-based alloca reordering
 #
 # Usage:
 #   opt-17 --load-pass-plugin=./libNPMPassesPlugin.so \
-#          --passes="mem2reg,alg-opt,irc-coalesce" input.ll -S -o output.ll
+#          --passes="mem2reg,alg-opt,stack-layout" input.ll -S -o output.ll
 # ---------------------------------------------------------------------------
 add_library(NPMPassesPlugin MODULE
-    opt/plugins/npm_passes_plugin.cpp
+    opt/plugins/npm_plugin_entry.cpp
+    opt/plugins/su_pass.cpp
+    opt/plugins/stack_layout_pass.cpp
 )
 target_include_directories(NPMPassesPlugin PRIVATE ${LLVM_INCLUDE_DIRS})
 target_compile_definitions(NPMPassesPlugin PRIVATE ${LLVM_DEFINITIONS_LIST})
@@ -76,6 +78,8 @@ add_custom_command(TARGET NPMPassesPlugin POST_BUILD
 # ---------------------------------------------------------------------------
 add_library(CBRegAllocPlugin MODULE
     opt/plugins/cb_regalloc_plugin.cpp
+    opt/plugins/cb_irc_phase.cpp
+    opt/plugins/cb_mwpc_phase.cpp
 )
 target_include_directories(CBRegAllocPlugin PRIVATE ${LLVM_INCLUDE_DIRS})
 target_compile_definitions(CBRegAllocPlugin PRIVATE ${LLVM_DEFINITIONS_LIST})

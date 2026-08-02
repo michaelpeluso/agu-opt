@@ -70,17 +70,26 @@ def _compile_each_to_ll(srcs: list[Path], out_dir: Path, prefix: str,
     return ll_files
 
 
+def _link_embench(bench_name: str, out_dir: Path, ll_prefix: str, linked_name: str,
+                  clang: str, llvm_link: str, tgt: dict,
+                  flags: list[str]) -> Path:
+    """Compile every source for *bench_name* to .ll and llvm-link them into
+    one linked .ll named *linked_name*.  Shared first half of all three
+    Embench variants (they only differ in flags and the output name)."""
+    iflags = embench_include_flags()
+    srcs   = embench_sources(bench_name)
+    linked = out_dir / linked_name
+    ll_files = _compile_each_to_ll(srcs, out_dir, ll_prefix, clang, tgt, iflags, flags)
+    run([llvm_link, "-S", *[str(f) for f in ll_files], "-o", str(linked)])
+    return linked
+
+
 def compile_embench_baseline(bench_name: str, out_dir: Path,
                               clang: str, llvm_link: str, tgt: dict) -> tuple[Path, Path]:
-    iflags   = embench_include_flags()
-    srcs     = embench_sources(bench_name)
+    linked   = _link_embench(bench_name, out_dir, "baseline", "baseline_linked.ll",
+                             clang, llvm_link, tgt, BASE_FLAGS)
     extra_lf = EMBENCH_BENCHMARKS[bench_name].get("extra_link_flags", [])
-    linked   = out_dir / "baseline_linked.ll"
-    asm      = out_dir / "baseline.s"
-    binary   = out_dir / "baseline"
-
-    ll_files = _compile_each_to_ll(srcs, out_dir, "baseline", clang, tgt, iflags, BASE_FLAGS)
-    run([llvm_link, "-S", *[str(f) for f in ll_files], "-o", str(linked)])
+    asm, binary = out_dir / "baseline.s", out_dir / "baseline"
     lower_to_binary(linked, asm, binary, clang, tgt, BASE_FLAGS, extra_lf)
     return asm, binary
 
@@ -91,32 +100,24 @@ def compile_embench_custom(bench_name: str, out_dir: Path,
                            cb_plugin: str | None = None,
                            opt_exclude: frozenset = frozenset(),
                            ) -> tuple[Path, Path, Path, dict]:
-    iflags   = embench_include_flags()
-    srcs     = embench_sources(bench_name)
+    ir       = _link_embench(bench_name, out_dir, "custom", "custom.ll",
+                             clang, llvm_link, tgt, BASE_FLAGS)
     extra_lf = EMBENCH_BENCHMARKS[bench_name].get("extra_link_flags", [])
-    ir       = out_dir / "custom.ll"
     asm      = out_dir / "custom.s"
     binary   = out_dir / "custom"
 
-    ll_files = _compile_each_to_ll(srcs, out_dir, "custom", clang, tgt, iflags, BASE_FLAGS)
-    run([llvm_link, "-S", *[str(f) for f in ll_files], "-o", str(ir)])
-    stats = apply_opt_passes(ir, opt, npm_plugin, k, opt_exclude=opt_exclude)
+    stats = apply_opt_passes(ir, opt, npm_plugin, opt_exclude=opt_exclude)
     lower_to_binary(ir, asm, binary, clang, tgt, BASE_FLAGS, extra_lf,
-                    cb_plugin=cb_plugin, opt_exclude=opt_exclude)
+                    cb_plugin=cb_plugin, opt_exclude=opt_exclude, k=k)
     return ir, asm, binary, stats
 
 
 def compile_embench_reference(bench_name: str, out_dir: Path,
                               clang: str, llvm_link: str, tgt: dict) -> tuple[Path, Path]:
-    iflags   = embench_include_flags()
-    srcs     = embench_sources(bench_name)
+    linked   = _link_embench(bench_name, out_dir, "ref", "ref_linked.ll",
+                             clang, llvm_link, tgt, REF_FLAGS)
     extra_lf = EMBENCH_BENCHMARKS[bench_name].get("extra_link_flags", [])
-    linked   = out_dir / "ref_linked.ll"
-    asm      = out_dir / "ref.s"
-    binary   = out_dir / "ref"
-
-    ll_files = _compile_each_to_ll(srcs, out_dir, "ref", clang, tgt, iflags, REF_FLAGS)
-    run([llvm_link, "-S", *[str(f) for f in ll_files], "-o", str(linked)])
+    asm, binary = out_dir / "ref.s", out_dir / "ref"
     lower_to_binary(linked, asm, binary, clang, tgt, REF_FLAGS, extra_lf)
     return asm, binary
 

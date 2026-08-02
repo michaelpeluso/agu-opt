@@ -36,14 +36,22 @@ struct IGNode {
 // Phase 1 of Chaitin-Briggs optimistic coloring:
 //   - Repeatedly remove low-degree (< k) nodes from the graph, pushing them
 //     onto `stk` for later coloring.
-//   - When no low-degree node remains, pick the minimum-degree spill candidate
-//     and push it optimistically (Briggs: it may still be colorable later).
+//   - When no low-degree node remains, pick the spill candidate minimizing
+//     spill_cost / current_degree (Briggs 1994 §2) and push it optimistically
+//     (the actual spill decision is deferred to select).  With unit costs
+//     (get_cost omitted) this selects the maximum-degree node, whose removal
+//     relieves the most pressure per unit cost.
 //
-// get_k(node_idx) → number of available physical registers for that node's
-// register class (TRI->getRegClass() size in LLVM, or a fixed k in tests).
+// get_k(node_idx)    → number of available physical registers for that node's
+//                      register class (TRI->getRegClass() size in LLVM, or a
+//                      fixed k in tests).
+// get_cost(node_idx) → estimated cost of spilling that node (loop-depth-
+//                      weighted def/use count per Briggs §2; LI.weight() in
+//                      the LLVM plugin).  Omit (nullptr) for unit costs.
 void simplify_and_push(std::vector<IGNode>             &nodes,
                        std::stack<unsigned>             &stk,
-                       const std::function<unsigned(unsigned)> &get_k);
+                       const std::function<unsigned(unsigned)> &get_k,
+                       const std::function<float(unsigned)>    &get_cost = nullptr);
 
 // ── Select-and-assign ─────────────────────────────────────────────────────────
 //
@@ -63,5 +71,33 @@ int select_and_assign(std::vector<IGNode>                  &nodes,
                       std::stack<unsigned>                  &stk,
                       const std::function<bool(unsigned)>   &try_color,
                       const std::function<void(unsigned)>   &on_spill);
+
+// ── Interference graph construction ──────────────────────────────────────────
+//
+// Builds an n-node IGNode adjacency structure from a pairwise interference
+// test — O(n^2), polynomial, no brute-force enumeration. LLVM-agnostic:
+// `interferes(i, j)` is supplied by the caller (e.g. LiveInterval::overlaps
+// for the real allocator; a hardcoded table for a unit test such as Briggs
+// et al.'s "diamond graph" example). Keeps graph-building out of the LLVM
+// plugin entirely — cb_regalloc_plugin.cpp only supplies the predicate.
+std::vector<IGNode> build_interference_graph(
+    int n, const std::function<bool(int, int)> &interferes);
+
+// ── Color-preference hints from copy affinities ───────────────────────────────
+//
+// George & Appel (1996) §6 treat copies between a temporary and a machine
+// register as coalescing candidates with a precolored node.  Expressed here
+// as coloring preferences: each (node, color) pair records "node was copied
+// to/from physical register `color`"; the affinity propagates to the node's
+// whole coalesce class (class_of = UF find), so any member colored first
+// steers the rest.  If the preferred color is free at select time, the copy
+// becomes an identity move the rewriter deletes.
+//
+// Colors are opaque unsigned ids — no LLVM types.  Returns, per node, its
+// class's preference list in first-seen order (deduped).
+std::vector<std::vector<unsigned>> build_color_hints(
+    int n,
+    const std::vector<std::pair<unsigned, unsigned>> &affinities,
+    const std::function<unsigned(unsigned)>          &class_of);
 
 } // namespace cb

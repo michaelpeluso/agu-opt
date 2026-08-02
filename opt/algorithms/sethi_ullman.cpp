@@ -29,7 +29,7 @@ int flip_commutative(int idx, std::vector<Node> &arena) {
     int li = nd_left(n), ri = nd_right(n);
     int count = flip_commutative(li, arena) + flip_commutative(ri, arena);
 
-    // Re-read after children may have been modified.
+    // Re-read after children may have been modified
     n = arena[idx];
     if (nd_flag(n) && nd_reg(arena[ri]) > nd_reg(arena[li])) {
         arena[idx] = nd_set_right(nd_set_left(n, ri), li);

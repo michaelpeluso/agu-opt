@@ -26,9 +26,17 @@
 //   63:42   payload   (leaf only — caller-defined index)
 
 #include <cstdint>
+#include <functional>
+#include <unordered_map>
 #include <vector>
 
 namespace su {
+
+// Arena/instr-index size limits implied by the bit layout above (12-bit
+// left/right, 10-bit instr_idx) — build_tree() stops descending past these
+// so pathological single-owner chains can't overflow the bitfields.
+constexpr std::size_t kMaxInnerNodes = 1000;
+constexpr std::size_t kMaxArenaNodes = 4000;
 
 using Node = uint64_t;
 
@@ -85,5 +93,62 @@ int su_label(int root_idx, bool is_left, std::vector<Node> &arena);
 // the left (evaluated first → lower peak register pressure).
 // Returns the number of child-pair swaps made.
 int flip_commutative(int root_idx, std::vector<Node> &arena);
+
+// ── Generic tree-builder ─────────────────────────────────────────────────────
+//
+// Turns a caller's expression DAG (rooted at `root`, of the caller's own
+// value type V — e.g. an LLVM Value*) into a su::Node arena, descending
+// into "single-owner" binary-operator children only: a value used more
+// than once is a tree boundary (its own computation belongs to whichever
+// consumer's tree needs it, not necessarily this one) and becomes a leaf
+// instead of being folded in. Memoized per call so a value reachable two
+// ways within one root's subtree gets a single node.
+//
+// Fully LLVM-agnostic — no LLVM type appears in this header. Callers
+// (opt/plugins/su_pass.cpp) supply small accessor callbacks for their own
+// IR; a unit test can supply the same callbacks over a plain hand-built
+// DAG of ints or structs, with no LLVM dependency at all.
+//
+// `instrs`/`leaves` collect the caller's V values so the caller can map
+// arena indices back after calling su_label()/flip_commutative().
+// Returns the arena index of the root node.
+template <typename V>
+int build_tree(V root, std::vector<Node> &arena,
+               std::vector<V> &instrs, std::vector<V> &leaves,
+               std::unordered_map<V, int> &memo,
+               const std::function<bool(V)> &is_binary,
+               const std::function<bool(V)> &is_commutative,
+               const std::function<bool(V)> &is_single_owner,
+               const std::function<bool(V)> &is_constant,
+               const std::function<V(V)>    &left_of,
+               const std::function<V(V)>    &right_of) {
+    auto it = memo.find(root);
+    if (it != memo.end())
+        return it->second;
+
+    bool canDescend = is_binary(root) && is_single_owner(root) &&
+                      instrs.size() < kMaxInnerNodes &&
+                      arena.size() + 2 < kMaxArenaNodes;
+
+    int idx = (int)arena.size();
+    if (canDescend) {
+        int li = build_tree(left_of(root), arena, instrs, leaves, memo,
+                            is_binary, is_commutative, is_single_owner,
+                            is_constant, left_of, right_of);
+        int ri = build_tree(right_of(root), arena, instrs, leaves, memo,
+                            is_binary, is_commutative, is_single_owner,
+                            is_constant, left_of, right_of);
+        int instr_idx = (int)instrs.size();
+        instrs.push_back(root);
+        arena.push_back(make_inner(instr_idx, is_commutative(root), li, ri));
+    } else {
+        int payload = (int)leaves.size();
+        leaves.push_back(root);
+        arena.push_back(is_constant(root) ? make_leaf_imm(payload)
+                                          : make_leaf_reg(payload));
+    }
+    memo[root] = idx;
+    return idx;
+}
 
 } // namespace su

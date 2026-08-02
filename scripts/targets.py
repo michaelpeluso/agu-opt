@@ -5,13 +5,17 @@ targets.py — target architecture configurations and compiler flag sets.
 # ---------------------------------------------------------------------------
 # Target configurations
 # ---------------------------------------------------------------------------
+# "machines" lists platform.machine() values (lowercased) on which this
+# target's binaries run natively — pipeline.py derives runnability and the
+# default --target from it, so the same command works on Windows/WSL
+# (x86_64/amd64) and on a Raspberry Pi (armv7l/aarch64) without flags.
 TARGETS: dict[str, dict] = {
     "x86_64": {
         "triple":      None,                        # native — no --target flag
         "extra_flags": [],
-        "k_default":   14,
+        "k_default":   32,
         "asm_arch":    "x86_64",
-        "can_run":     True,                        # binary runs on build host
+        "machines":    ("x86_64", "amd64"),
     },
     "armv7": {
         "triple":      "arm-linux-gnueabihf",
@@ -19,7 +23,7 @@ TARGETS: dict[str, dict] = {
                         "--gcc-toolchain=/usr"],
         "k_default":   8,
         "asm_arch":    "arm",
-        "can_run":     False,                       # needs Pi; see --pi-host
+        "machines":    ("armv7l", "armv6l", "aarch64", "arm64"),
     },
 }
 

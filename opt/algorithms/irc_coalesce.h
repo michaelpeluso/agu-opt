@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <numeric>
 #include <unordered_set>
 #include <utility>
@@ -32,7 +33,10 @@ struct UF {
     }
 
     uint16_t find(uint16_t x) {
-        while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+        while (parent[x] != x) { 
+            parent[x] = parent[parent[x]]; 
+            x = parent[x];
+        }
         return x;
     }
 
@@ -98,5 +102,15 @@ bool george_test(const InterferenceGraph &g, uint16_t t, uint16_t s, int k);
 int coalesce_pairs(InterferenceGraph &g, UF &uf,
                    const std::vector<std::pair<uint16_t, uint16_t>> &copies,
                    int k);
+
+// ── Graph construction from an external adjacency source ────────────────────
+//
+// Builds an InterferenceGraph from an already-built adjacency structure
+// (e.g. cb::IGNode's own `adj` sets, from a CB interference graph built
+// elsewhere in opt/algorithms/cb_coloring.h) — keeps the dedup-and-add-edge
+// loop in one place instead of every caller hand-rolling it.
+// `adj_of(i)` returns node i's neighbour set.
+InterferenceGraph from_adjacency(
+    int n, const std::function<std::unordered_set<unsigned>(int)> &adj_of);
 
 } // namespace irc

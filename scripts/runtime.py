@@ -8,17 +8,23 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from utils import wsl_cmd
+from utils import ON_WINDOWS, _win_path_to_wsl, wsl_cmd
 
 
 def time_binary(binary: Path, perf_bin: str | None, valgrind_bin: str | None) -> dict:
     """Run binary and collect wall time + dynamic instruction count."""
     result: dict = {"wall_s": None, "instr_count": None, "cycles": None, "source": "none"}
 
-    # Wall clock via /usr/bin/time -v
-    t = subprocess.run(wsl_cmd(["/usr/bin/time", "-v", str(binary)]),
-                       capture_output=True, text=True)
-    result["wall_s"] = _parse_wall_time(t.stderr)
+    # Wall clock via /usr/bin/time -v. GNU time isn't installed by default
+    # on Raspberry Pi OS Lite / minimal WSL images; running natively there
+    # raises FileNotFoundError (on Windows wsl.exe always exists, so a
+    # missing tool inside WSL just returns nonzero). wall_s stays None.
+    try:
+        t = subprocess.run(wsl_cmd(["/usr/bin/time", "-v", str(binary)]),
+                           capture_output=True, text=True)
+        result["wall_s"] = _parse_wall_time(t.stderr)
+    except FileNotFoundError:
+        pass
 
     # perf first
     if perf_bin:
@@ -40,8 +46,12 @@ def time_binary(binary: Path, perf_bin: str | None, valgrind_bin: str | None) ->
     if result["instr_count"] is None and valgrind_bin:
         with tempfile.NamedTemporaryFile(suffix=".out", delete=False) as tf:
             vg_out = tf.name
+        # --callgrind-out-file=<path> is one token, so wsl_cmd's path
+        # translation never sees it; translate explicitly or valgrind
+        # inside WSL writes a literal "C:Users..." file into the cwd.
+        vg_arg = _win_path_to_wsl(vg_out) if ON_WINDOWS else vg_out
         subprocess.run(wsl_cmd([valgrind_bin, "--tool=callgrind",
-                        f"--callgrind-out-file={vg_out}", "--quiet", str(binary)]),
+                        f"--callgrind-out-file={vg_arg}", "--quiet", str(binary)]),
                        capture_output=True)
         try:
             for line in Path(vg_out).read_text().splitlines():
@@ -124,13 +134,6 @@ def time_binary_remote(binary: Path, remote_host: str, bench_name: str) -> dict:
     # 4. valgrind fallback if perf unavailable on the Pi
     if result["instr_count"] is None:
         vg_remote = f"/tmp/bench_{bench_name}.cg"
-        subprocess.run(
-            wsl_cmd([*SSH,
-                     f"valgrind --tool=callgrind --callgrind-out-file={vg_remote} "
-                     f"--quiet {remote_path} 2>/dev/null; "
-                     f"grep '^summary:' {vg_remote} 2>/dev/null; "
-                     f"rm -f {vg_remote}"]),
-            capture_output=True, text=True)
         vg = subprocess.run(
             wsl_cmd([*SSH,
                      f"valgrind --tool=callgrind --callgrind-out-file={vg_remote} "

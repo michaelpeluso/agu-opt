@@ -1,58 +1,76 @@
 // opt/plugins/cb_regalloc_plugin.cpp — Chaitin-Briggs register allocator plugin.
 //
-// LLVM machine-level RegisterRegAlloc plugin.  Loaded by clang at compile time:
+// LLVM machine-level RegisterRegAlloc plugin.  Load via clang:
+//   clang-17 -O1 -Xclang -load -Xclang ./libCBRegAllocPlugin.so \
+//            -mllvm -regalloc=cb  input.ll -o output
 //
-//   clang-17 -O1 \
-//     -Xclang -load -Xclang ./libCBRegAllocPlugin.so \
-//     -mllvm -regalloc=cb  input.ll -o output
+// Thin LLVM adapter: interference-graph construction
+// (cb::build_interference_graph), the simplify/select worklist
+// (cb::simplify_and_push, cb::select_and_assign), color-preference
+// propagation (cb::build_color_hints), and IRC coalescing (cb_irc_phase.cpp
+// over irc::coalesce_pairs) all live in opt/algorithms/.  This file supplies
+// the LiveIntervals-based interference predicate, the tryColor/on_spill
+// callbacks that consult LiveRegMatrix/VirtRegMap, and spill-code insertion.
 //
-// Algorithm (Briggs-Cooper-Torczon 1994):
-//   1. Build interference graph from LLVM LiveIntervals (buildIG).
-//   2. Simplify: push low-degree nodes; push spill candidates optimistically
-//      (Briggs) — delegated to cb::simplify_and_push from opt/algorithms/.
-//   3. Select: pop, assign first physreg free via LiveRegMatrix (tryColor).
-//      LiveRegMatrix handles physical register aliasing, reserved registers,
-//      and call clobbers exactly as the built-in greedy/basic allocators do.
+// Structure per Briggs et al. 1994 Figure 4 — iterate until no spills:
+//   build → coalesce (IRC) → simplify (optimistic push) → select
+//   → if any node failed to color: insert spill code (LLVM's InlineSpiller,
+//     the same mechanism RegAllocBasic/Greedy use), which replaces the
+//     spilled range with short reload/store ranges, then rebuild and repeat.
 //
-// Pure coloring logic (interference graph node type, simplify-and-push) lives
-// in opt/algorithms/cb_coloring.h so it can be tested and reused independently
-// of LLVM headers.
+// The previous revision recorded VRM->assignVirt2StackSlot for uncolorable
+// vregs and inserted no spill code at all; VirtRegRewriter then emitted
+// garbage physregs and clang crashed in Machine Copy Propagation on any
+// function with real register pressure.  Spill insertion is the allocator's
+// job in LLVM's optimized pipeline.
 //
-// TODO (production): spill code insertion via the Spiller interface.  The
-// current implementation assigns stack slots to uncolorable vregs but does not
-// insert load/store instructions.  Works correctly when k registers suffice.
+// -mllvm -cb-k=N caps the register budget below the target's real
+// allocatable class size (the pipeline's --k experiment); 0 = use the
+// target's actual allocation order unrestricted.
 
-#include "llvm/ADT/SmallVector.h"
-#include "llvm/ADT/Statistic.h"
-#include "llvm/CodeGen/LiveInterval.h"
+#include "opt/plugins/cb_phases.h"
+
+#include "llvm/ADT/STLExtras.h"
+#include "llvm/Analysis/AliasAnalysis.h"
+#include "llvm/CodeGen/CalcSpillWeights.h"
 #include "llvm/CodeGen/LiveIntervals.h"
+#include "llvm/CodeGen/LiveRangeEdit.h"
 #include "llvm/CodeGen/LiveRegMatrix.h"
-#include "llvm/CodeGen/MachineFrameInfo.h"
+#include "llvm/CodeGen/LiveStacks.h"
+#include "llvm/CodeGen/MachineBlockFrequencyInfo.h"
+#include "llvm/CodeGen/MachineDominators.h"
 #include "llvm/CodeGen/MachineFunctionPass.h"
+#include "llvm/CodeGen/MachineLoopInfo.h"
 #include "llvm/CodeGen/MachineRegisterInfo.h"
 #include "llvm/CodeGen/RegAllocRegistry.h"
 #include "llvm/CodeGen/RegisterClassInfo.h"
 #include "llvm/CodeGen/SlotIndexes.h"
+#include "llvm/CodeGen/Spiller.h"
 #include "llvm/CodeGen/VirtRegMap.h"
+#include "llvm/Support/CommandLine.h"
+#include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/raw_ostream.h"
 
-#include "opt/algorithms/cb_coloring.h"
-#include "opt/algorithms/mwpc.h"
-
+#include <memory>
 #include <stack>
 #include <unordered_map>
 #include <vector>
 
 using namespace llvm;
 
-#define DEBUG_TYPE "cb-regalloc"
+static cl::opt<unsigned> CBRegBudget(
+    "cb-k",
+    cl::desc("Register budget for the CB allocator (0 = use the target's "
+             "real allocatable class size)"),
+    cl::init(0));
 
-STATISTIC(NumVRegs,   "Virtual registers processed");
-STATISTIC(NumSpilled, "Virtual registers spilled");
-STATISTIC(NumColored, "Virtual registers colored");
+// Safety valve for the build→select→spill→rebuild loop; real functions
+// converge in 2-3 rounds because spilling replaces long ranges with
+// short ones that color easily.
+static constexpr int kMaxRounds = 16;
 
 // ---------------------------------------------------------------------------
-// Chaitin-Briggs register allocator — LLVM MachineFunctionPass
+// Pass class
 // ---------------------------------------------------------------------------
 
 class ChaitinBriggsRegAlloc : public MachineFunctionPass {
@@ -66,280 +84,211 @@ public:
 
     void getAnalysisUsage(AnalysisUsage &AU) const override {
         AU.setPreservesCFG();
-        // Declare the same analyses as RegAllocBasic/Greedy so downstream
-        // passes (VirtRegRewriter, MachineCopyProp, etc.) stay consistent.
-        AU.addRequired<LiveIntervals>();
-        AU.addPreserved<LiveIntervals>();
-        AU.addRequired<SlotIndexes>();
+        AU.addRequired<AAResultsWrapperPass>();
+        AU.addPreserved<AAResultsWrapperPass>();
+        AU.addRequired<LiveIntervals>();            AU.addPreserved<LiveIntervals>();
         AU.addPreserved<SlotIndexes>();
-        AU.addRequired<LiveRegMatrix>();
-        AU.addPreserved<LiveRegMatrix>();
-        AU.addRequired<VirtRegMap>();
-        AU.addPreserved<VirtRegMap>();
+        AU.addRequired<LiveStacks>();               AU.addPreserved<LiveStacks>();
+        AU.addRequired<MachineBlockFrequencyInfo>(); AU.addPreserved<MachineBlockFrequencyInfo>();
+        AU.addRequired<MachineDominatorTree>();     AU.addPreserved<MachineDominatorTree>();
+        AU.addRequired<MachineLoopInfo>();          AU.addPreserved<MachineLoopInfo>();
+        AU.addRequired<VirtRegMap>();               AU.addPreserved<VirtRegMap>();
+        AU.addRequired<LiveRegMatrix>();            AU.addPreserved<LiveRegMatrix>();
         MachineFunctionPass::getAnalysisUsage(AU);
     }
 
     bool runOnMachineFunction(MachineFunction &MF) override;
 
 private:
-    MachineFunction          *MF  = nullptr;
-    MachineRegisterInfo      *MRI = nullptr;
-    const TargetRegisterInfo *TRI = nullptr;
-    LiveIntervals            *LIS = nullptr;
-    LiveRegMatrix            *LRM = nullptr;
-    VirtRegMap               *VRM = nullptr;
-    RegisterClassInfo         RCI;
+    MachineRegisterInfo *MRI = nullptr;
+    LiveIntervals       *LIS = nullptr;
+    LiveRegMatrix       *LRM = nullptr;
+    VirtRegMap          *VRM = nullptr;
+    RegisterClassInfo    RCI;
 
-    // Interference graph: one cb::IGNode per virtual register.
-    std::vector<cb::IGNode>            nodes;
+    // Rebuilt every round: node idx ↔ vreg, and the CB interference graph.
+    std::vector<Register>                  vregs;
+    std::vector<cb::IGNode>                nodes;
     std::unordered_map<unsigned, unsigned> vreg_to_node;
 
-    // ── Build ────────────────────────────────────────────────────────────────
-    // Populate `nodes` and their adjacency sets using LLVM LiveIntervals.
     void buildIG();
-
-    // ── Helpers ──────────────────────────────────────────────────────────────
-    // Number of allocatable physregs in RC (the "k" in "k-coloring").
-    unsigned kForRC(const TargetRegisterClass *RC) const {
-        return (unsigned)RCI.getOrder(RC).size();
-    }
-
-    // ── Select ───────────────────────────────────────────────────────────────
-    // Try to assign a physical register to nodes[idx] using LiveRegMatrix.
-    // On success records the assignment in VRM and returns true.
-    bool tryColor(unsigned idx);
-
-    // ── MWPC frame layout ────────────────────────────────────────────────────
-    // Scans machine instructions to build a co-access frequency graph over
-    // alloca-derived frame objects, runs greedy MWPC (hw4_ec.py port), then
-    // recreates the frame objects in the optimal order so that the stack
-    // layout places consecutively-accessed locals adjacent in memory.
-    void applyMWPCFrameLayout();
+    ArrayRef<MCPhysReg> allocOrder(unsigned idx);
 };
 
 char ChaitinBriggsRegAlloc::ID = 0;
 
 // ---------------------------------------------------------------------------
-// Build interference graph from LLVM LiveIntervals.
-// Two virtual registers interfere when their live ranges overlap.
+// buildIG — one IGNode per still-unassigned vreg; the O(n^2) pairwise overlap
+// scan lives in cb::build_interference_graph (opt/algorithms/) — this only
+// supplies the LiveInterval::overlaps predicate.
 // ---------------------------------------------------------------------------
+
 void ChaitinBriggsRegAlloc::buildIG() {
-    nodes.clear();
+    vregs.clear();
     vreg_to_node.clear();
 
     for (unsigned i = 0, e = MRI->getNumVirtRegs(); i < e; ++i) {
         Register vr = Register::index2VirtReg(i);
-        if (!LIS->hasInterval(vr))    continue;
-        if (MRI->reg_nodbg_empty(vr)) continue;
-        unsigned idx = (unsigned)nodes.size();
-        vreg_to_node[vr.id()] = idx;
-        nodes.push_back({vr.id()});
-        ++NumVRegs;
+        if (!LIS->hasInterval(vr) || MRI->reg_nodbg_empty(vr))
+            continue;
+        if (VRM->hasPhys(vr))   // assigned in an earlier round
+            continue;
+        vreg_to_node[vr.id()] = (unsigned)vregs.size();
+        vregs.push_back(vr);
     }
 
-    for (unsigned i = 0; i < nodes.size(); ++i) {
-        LiveInterval &a = LIS->getInterval(Register(nodes[i].id));
-        for (unsigned j = i + 1; j < nodes.size(); ++j) {
-            LiveInterval &b = LIS->getInterval(Register(nodes[j].id));
-            if (a.overlaps(b)) {
-                nodes[i].adj.insert(j); nodes[j].adj.insert(i);
-                ++nodes[i].degree; ++nodes[j].degree;
-            }
-        }
-    }
+    nodes = cb::build_interference_graph((int)vregs.size(), [&](int i, int j) {
+        return LIS->getInterval(vregs[i]).overlaps(LIS->getInterval(vregs[j]));
+    });
+}
+
+// Allocation order for a node's register class, truncated to the -cb-k
+// budget when one is set.
+ArrayRef<MCPhysReg> ChaitinBriggsRegAlloc::allocOrder(unsigned idx) {
+    const TargetRegisterClass *RC = MRI->getRegClass(vregs[idx]);
+    ArrayRef<MCPhysReg> order = RCI.getOrder(RC);
+    if (CBRegBudget != 0 && CBRegBudget < order.size())
+        order = order.take_front(CBRegBudget);
+    return order;
 }
 
 // ---------------------------------------------------------------------------
-// Select phase: assign a physreg via LiveRegMatrix (handles aliases, clobbers).
+// Main allocation function
 // ---------------------------------------------------------------------------
-bool ChaitinBriggsRegAlloc::tryColor(unsigned idx) {
-    Register vreg(nodes[idx].id);
-    const TargetRegisterClass *RC = MRI->getRegClass(vreg);
-    LiveInterval &LI = LIS->getInterval(vreg);
 
-    for (MCPhysReg phys : RCI.getOrder(RC)) {
-        if (LRM->checkInterference(LI, phys) == LiveRegMatrix::IK_Free) {
-            LRM->assign(LI, phys);
-            VRM->assignVirt2Phys(vreg, phys);
-            ++NumColored;
-            return true;
-        }
-    }
-    return false;
-}
-
-// ---------------------------------------------------------------------------
-// MWPC frame object reordering.
-//
-// Runs before register allocation so we see the raw alloca-derived frame
-// objects before any spill slots are added.  The co-access graph is built
-// from FrameIndex operands in machine instructions (program order), mirroring
-// the build_access_graph / build_mwpc steps from hw4_ec.py.  Frame objects
-// are then recreated in MWPC order and all FrameIndex operands are patched.
-// ---------------------------------------------------------------------------
-void ChaitinBriggsRegAlloc::applyMWPCFrameLayout() {
-    MachineFrameInfo &MFI = MF->getFrameInfo();
-
-    // Variable (non-fixed) frame objects have non-negative indices.
-    int nVar = (int)MFI.getNumObjects() - (int)MFI.getNumFixedObjects();
-    if (nVar < 2) return;
-
-    // Collect alloca-derived frame objects: skip dead, spill-slots, zero-size.
-    std::vector<int> var_fis;
-    for (int i = 0; i < nVar; ++i) {
-        if (MFI.isDeadObjectIndex(i))      continue;
-        if (MFI.isSpillSlotObjectIndex(i)) continue;
-        if (MFI.getObjectSize(i) == 0)    continue;
-        var_fis.push_back(i);
-    }
-    if (var_fis.size() < 2) return;
-
-    // fi -> position index in var_fis
-    std::unordered_map<int,int> fi_pos;
-    for (int p = 0; p < (int)var_fis.size(); ++p)
-        fi_pos[var_fis[p]] = p;
-
-    // ── Step 1: build access sequence (mirrors build_access_sequence) ─────
-    std::vector<int> seq;
-    for (auto &MBB : *MF)
-        for (auto &MI : MBB)
-            for (const auto &MO : MI.operands())
-                if (MO.isFI()) {
-                    auto it = fi_pos.find(MO.getIndex());
-                    if (it != fi_pos.end()) seq.push_back(it->second);
-                }
-    if (seq.size() < 2) return;
-
-    // ── Step 2-3: build co-access graph and run greedy MWPC ────────────────
-    auto edges = mwpc::build_access_graph((int)var_fis.size(), seq);
-    if (edges.empty()) return;
-
-    std::vector<int> perm = mwpc::solve((int)var_fis.size(), edges);
-
-    bool changed = false;
-    for (int i = 0; i < (int)perm.size(); ++i)
-        if (perm[i] != i) { changed = true; break; }
-    if (!changed) return;
-
-    // ── Step 4: recreate frame objects in MWPC order, patch references ────
-    // Save properties of the old objects.
-    struct FO { int64_t size; Align align; bool isSpill; };
-    std::vector<FO> saved;
-    saved.reserve(var_fis.size());
-    for (int fi : var_fis)
-        saved.push_back({MFI.getObjectSize(fi),
-                         MFI.getObjectAlign(fi),
-                         MFI.isSpillSlotObjectIndex(fi)});
-
-    // Create new frame objects in MWPC order.
-    // perm[new_pos] = old_pos  =>  put var_fis[old_pos] at position new_pos.
-    std::unordered_map<int,int> old_to_new;
-    for (int new_pos = 0; new_pos < (int)perm.size(); ++new_pos) {
-        int old_pos = perm[new_pos];
-        int old_fi  = var_fis[old_pos];
-        const FO &fo = saved[old_pos];
-        int new_fi = MFI.CreateStackObject((uint64_t)fo.size, fo.align, fo.isSpill);
-        old_to_new[old_fi] = new_fi;
-    }
-
-    // Patch every FrameIndex operand in the function.
-    for (auto &MBB : *MF)
-        for (auto &MI : MBB)
-            for (auto &MO : MI.operands())
-                if (MO.isFI()) {
-                    auto it = old_to_new.find(MO.getIndex());
-                    if (it != old_to_new.end()) MO.setIndex(it->second);
-                }
-
-    // Mark old frame objects dead.
-    for (int fi : var_fis)
-        MFI.RemoveStackObject(fi);
-
-    errs() << "[cb-mwpc] " << MF->getName()
-           << ": reordered " << var_fis.size() << " frame objects\n";
-}
-
-// ---------------------------------------------------------------------------
-// Main entry point.
-// ---------------------------------------------------------------------------
-bool ChaitinBriggsRegAlloc::runOnMachineFunction(MachineFunction &mf) {
-    MF  = &mf;
-    MRI = &mf.getRegInfo();
-    TRI = mf.getSubtarget().getRegisterInfo();
+bool ChaitinBriggsRegAlloc::runOnMachineFunction(MachineFunction &MF) {
+    MRI = &MF.getRegInfo();
     LIS = &getAnalysis<LiveIntervals>();
     LRM = &getAnalysis<LiveRegMatrix>();
     VRM = &getAnalysis<VirtRegMap>();
-    RCI.runOnMachineFunction(mf);
+    RCI.runOnMachineFunction(MF);
+    MRI->freezeReservedRegs(MF);
 
-    MRI->freezeReservedRegs(mf);
+    // Spill machinery (shared with LLVM's own allocators): spill weights
+    // give Briggs' cost estimate (loop-depth-weighted def/use frequency),
+    // and InlineSpiller performs the actual store/reload insertion.
+    VirtRegAuxInfo VRAI(MF, *LIS, *VRM,
+                        getAnalysis<MachineLoopInfo>(),
+                        getAnalysis<MachineBlockFrequencyInfo>());
+    VRAI.calculateSpillWeightsAndHints();
+    std::unique_ptr<Spiller> spiller(
+        createInlineSpiller(*this, MF, *VRM, VRAI));
+    SmallPtrSet<MachineInstr *, 32> DeadRemats;
 
-    applyMWPCFrameLayout();
+    // Phase 1: MWPC frame layout report (cb_mwpc_phase.cpp).
+    cb_apply_mwpc_frame_layout(MF);
 
-    buildIG();
-    if (nodes.empty()) return false;
+    int totalSpilled = 0, totalCoalesced = 0, hintColored = 0, rounds = 0;
 
-    // Simplify-and-push (Briggs optimistic coloring) — pure algorithm.
-    std::stack<unsigned> select_stk;
-    cb::simplify_and_push(nodes, select_stk,
-        [this](unsigned i) -> unsigned {
-            return kForRC(MRI->getRegClass(Register(nodes[i].id)));
-        });
+    // Briggs Figure 4: build → coalesce → simplify → select → spill → repeat.
+    while (true) {
+        if (++rounds > kMaxRounds)
+            report_fatal_error("cb-regalloc: allocation did not converge on " +
+                               MF.getName());
 
-    // Select: pop and try to color; spill uncolorable nodes.
-    // All control flow is in cb::select_and_assign; this plugin only provides
-    // the LLVM-specific callbacks that assign physregs / stack slots.
-    //
-    // NOTE: This plugin does not insert spill/reload instructions.  When a
-    // vreg cannot be colored we must still have a complete allocation (all
-    // vregs assigned) for downstream passes (VirtRegRewriter, MachineCopyProp)
-    // to work.  Strategy: do the real select phase; if any vreg goes uncolored,
-    // assign it to the first physreg that has no LIVE-RANGE interference at
-    // this point (ignoring allocation order conflicts) — this is safe because
-    // Briggs optimistic coloring proves it can be colored once neighbors are
-    // assigned, but we hit the limit when truly uncolorable.  As a last resort
-    // pick the first physreg in the class unconditionally so we never leave a
-    // vreg unassigned.
-    int spilled = cb::select_and_assign(nodes, select_stk,
-        /*try_color=*/[this](unsigned idx) -> bool {
-            return tryColor(idx);
-        },
-        /*on_spill=*/[this](unsigned idx) {
-            // Try forced assignment: pick any non-interfering physreg,
-            // or as last resort pick the first available one.
-            Register vreg(nodes[idx].id);
-            const TargetRegisterClass *RC = MRI->getRegClass(vreg);
-            LiveInterval &LI = LIS->getInterval(vreg);
-            MCPhysReg first = 0;
-            for (MCPhysReg phys : RCI.getOrder(RC)) {
-                if (first == 0) first = phys;
-                if (LRM->checkInterference(LI, phys) == LiveRegMatrix::IK_Free) {
-                    LRM->assign(LI, phys);
-                    VRM->assignVirt2Phys(vreg, phys);
-                    ++NumSpilled;
-                    return;
-                }
-            }
-            // Truly uncolorable: force assign to first physreg regardless.
-            // This may introduce a latent register conflict but prevents
-            // downstream crashes from unassigned vregs.
-            if (first != 0) {
-                LRM->assign(LI, first);
-                VRM->assignVirt2Phys(vreg, first);
-            }
-            ++NumSpilled;
-        });
+        // Phase 2: interference graph over still-unassigned vregs.
+        buildIG();
+        if (nodes.empty())
+            break;
 
-    errs() << "[cb-regalloc] " << mf.getName().str()
-           << ": " << nodes.size()  << " vregs, "
-           << (nodes.size() - (unsigned)spilled) << " colored, "
-           << spilled << " spilled\n";
+        auto get_k = [&](unsigned idx) -> unsigned {
+            return (unsigned)allocOrder(idx).size();
+        };
+        auto get_cost = [&](unsigned idx) -> float {
+            return LIS->getInterval(vregs[idx]).weight();
+        };
 
+        // Phase 3: IRC coalescing + physreg affinities (cb_irc_phase.cpp).
+        CBIrcResult ircRes = cb_irc_coalesce(MF, (int)nodes.size(), nodes,
+                                             vreg_to_node, get_k);
+        totalCoalesced += ircRes.coalesced;
+
+        auto class_of = [&](unsigned n) -> unsigned {
+            return ircRes.uf.find((uint16_t)n);
+        };
+        std::vector<std::vector<unsigned>> hints =
+            cb::build_color_hints((int)nodes.size(), ircRes.phys_affinities,
+                                  class_of);
+
+        // Colors already assigned to members of each coalesce class this
+        // round, so later-popped members reuse them (kills the copy).
+        std::unordered_map<unsigned, MCPhysReg> classColor;
+
+        auto tryAssign = [&](unsigned idx, MCPhysReg phys,
+                             ArrayRef<MCPhysReg> order) -> bool {
+            if (!llvm::is_contained(order, phys))
+                return false;
+            LiveInterval &LI = LIS->getInterval(vregs[idx]);
+            if (LRM->checkInterference(LI, phys) != LiveRegMatrix::IK_Free)
+                return false;
+            LRM->assign(LI, phys);
+            classColor.emplace(class_of(idx), phys);
+            return true;
+        };
+
+        auto tryColor = [&](unsigned idx) -> bool {
+            ArrayRef<MCPhysReg> order = allocOrder(idx);
+
+            // 1. Physreg copy affinities (George & Appel §6 precolored
+            //    coalescing, as preferences) — identity copies if honored.
+            for (unsigned c : hints[idx])
+                if (tryAssign(idx, (MCPhysReg)c, order)) { ++hintColored; return true; }
+
+            // 2. Color already given to a coalesced-class partner.
+            auto it = classColor.find(class_of(idx));
+            if (it != classColor.end() && tryAssign(idx, it->second, order))
+                return true;
+
+            // 3. First fit over the (budget-capped) allocation order.
+            for (MCPhysReg phys : order)
+                if (tryAssign(idx, phys, order))
+                    return true;
+            return false;
+        };
+
+        // Phases 4-5: optimistic simplify + select.
+        std::vector<Register> toSpill;
+        auto on_spill = [&](unsigned idx) { toSpill.push_back(vregs[idx]); };
+
+        std::stack<unsigned> stk;
+        cb::simplify_and_push(nodes, stk, get_k, get_cost);
+        cb::select_and_assign(nodes, stk, tryColor, on_spill);
+
+        if (toSpill.empty())
+            break;
+
+        // Spill code insertion: replace each uncolorable range with short
+        // ranges around its defs/uses, then rebuild and recolor.
+        for (Register vr : toSpill) {
+            LiveInterval &LI = LIS->getInterval(vr);
+            if (!LI.isSpillable())
+                report_fatal_error("cb-regalloc: ran out of registers on " +
+                                   MF.getName());
+            SmallVector<Register, 4> newVRegs;
+            LiveRangeEdit LRE(&LI, newVRegs, MF, *LIS, VRM,
+                              /*Delegate=*/nullptr, &DeadRemats);
+            spiller->spill(LRE);
+            ++totalSpilled;
+        }
+    }
+
+    spiller->postOptimization();
+    for (MachineInstr *MI : DeadRemats)
+        MI->eraseFromParent();
+
+    errs() << "[cb-regalloc] " << MF.getName() << ": "
+           << MRI->getNumVirtRegs() << " vregs, "
+           << totalSpilled << " spilled, "
+           << rounds << " rounds, "
+           << totalCoalesced << " coalesced, "
+           << hintColored << " hint-colored\n";
     return true;
 }
 
 // ---------------------------------------------------------------------------
 // Registration
 // ---------------------------------------------------------------------------
+
 static FunctionPass *createCBRegAlloc() { return new ChaitinBriggsRegAlloc(); }
 static RegisterRegAlloc cbRegAllocEntry(
     "cb",

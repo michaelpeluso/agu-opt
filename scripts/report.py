@@ -17,6 +17,14 @@ def fmt_float(v, precision=3) -> str:
     return f"{v:.{precision}f}" if v is not None else "—"
 
 
+def fmt_time(v) -> str:
+    """Format wall time with sub-millisecond resolution."""
+    if v is None:
+        return "—"
+    ms = v * 1000
+    return f"{ms:.2f}ms" if ms < 1000 else f"{v:.3f}s"
+
+
 def pct_change_inv(base, custom) -> str:
     """Delta%, where negative = improvement (lower is better)."""
     if base is None or custom is None or base == 0:
@@ -45,8 +53,6 @@ def format_report(bench_name: str, target: str, k: int,
         buf.write("\nOPTIMIZATION PASS RESULTS\n")
         if ps.get("alg_swapped") is not None:
             buf.write(f"  alg-opt      : operand pairs swapped   : {ps['alg_swapped']}\n")
-        if ps.get("irc_eliminated") is not None:
-            buf.write(f"  irc-coalesce : copies eliminated        : {ps['irc_eliminated']}\n")
         if ps.get("cb_eliminated") is not None:
             buf.write(f"  cb-alloc     : alloca slots eliminated  : {ps['cb_eliminated']}\n")
 
@@ -125,33 +131,20 @@ def print_report(bench_name: str, target: str, k: int,
 # Ablation report
 # ---------------------------------------------------------------------------
 
-# Ordered list of optimizer names and short display labels.
-_OPT_KEYS   = ["alg-opt", "irc-coalesce", "stack-layout", "cb"]
-_OPT_SHORT  = ["alg",     "irc",          "stk",          "cb "]
-
-# Ordered ablation configs (same order as ABLATION_CONFIGS in pipeline.py).
-_ABL_ORDER = ["all", "no-alg-opt", "no-irc", "no-stack", "no-cb", "no-npm", "none"]
-
-# Human-readable description of each config.
-_ABL_DESC = {
-    "all":        "alg-opt + irc-coalesce + stack-layout + cb",
-    "no-alg-opt": "irc-coalesce + stack-layout + cb  (no alg-opt)",
-    "no-irc":     "alg-opt + stack-layout + cb        (no irc-coalesce)",
-    "no-stack":   "alg-opt + irc-coalesce + cb         (no stack-layout)",
-    "no-cb":      "alg-opt + irc-coalesce + stack-layout  (no cb)",
-    "no-npm":     "cb only                             (no NPM passes)",
-    "none":       "no optimizations",
-}
+# Ordered ablation configs (same order/keys as ABLATION_CONFIGS in pipeline.py).
+# Note: there is no independent "irc-coalesce" toggle — IRC coalescing runs
+# inside the CB machine-level plugin (see PLAN.md §2.3), not as a separate
+# pass, so it can only be turned off together with "cb".
+_ABL_ORDER = ["all", "no-alg-opt", "no-stack", "no-cb", "no-npm", "none"]
 
 # Which optimizers each config excludes.
 _ABL_EXCLUDE = {
     "all":        frozenset(),
     "no-alg-opt": frozenset({"alg-opt"}),
-    "no-irc":     frozenset({"irc-coalesce"}),
     "no-stack":   frozenset({"stack-layout"}),
     "no-cb":      frozenset({"cb"}),
-    "no-npm":     frozenset({"alg-opt", "irc-coalesce", "stack-layout"}),
-    "none":       frozenset({"alg-opt", "irc-coalesce", "stack-layout", "cb"}),
+    "no-npm":     frozenset({"alg-opt", "stack-layout"}),
+    "none":       frozenset({"alg-opt", "stack-layout", "cb"}),
 }
 
 
@@ -180,7 +173,7 @@ def format_ablation_report(bench_name: str, target: str, k: int,
     buf.write("=" * W + "\n")
     buf.write(f"  ABLATION STUDY : {bench_name}\n")
     buf.write(f"  Target : {target}   k={k}\n")
-    buf.write(f"  Key    : alg=alg-opt  irc=irc-coalesce  stk=stack-layout  cb=cb-regalloc\n")
+    buf.write(f"  Key    : alg=alg-opt  stk=stack-layout  cb=cb-regalloc (includes IRC coalescing)\n")
     buf.write(f"           checkmark=enabled  x=excluded\n")
     buf.write("=" * W + "\n\n")
 
@@ -195,14 +188,14 @@ def format_ablation_report(bench_name: str, target: str, k: int,
     all_primary  = _pick_primary(all_result.get("runtime"), all_result.get("static", {}))
 
     # Header row.
-    HDR = "{:<14}  {:^3} {:^3} {:^3} {:^3}  {:>14}  {:>11}  {:>10}  {:>10}  {:>9}"
+    HDR = "{:<14}  {:^3} {:^3} {:^3}  {:>14}  {:>11}  {:>10}  {:>10}  {:>9}"
     SEP = "-" * W
-    buf.write(HDR.format("Config", "alg", "irc", "stk", "cb",
+    buf.write(HDR.format("Config", "alg", "stk", "cb",
                          metric_label, "vs Baseline", "vs All-Opts",
                          "Stk Stores", "Stk Loads") + "\n")
     buf.write(SEP + "\n")
 
-    ROW = "{:<14}  {:^3} {:^3} {:^3} {:^3}  {:>14}  {:>11}  {:>10}  {:>10}  {:>9}"
+    ROW = "{:<14}  {:^3} {:^3} {:^3}  {:>14}  {:>11}  {:>10}  {:>10}  {:>9}"
 
     def _chk(cfg, opt):
         return " v " if opt not in _ABL_EXCLUDE.get(cfg, frozenset()) else " x "
@@ -216,7 +209,7 @@ def format_ablation_report(bench_name: str, target: str, k: int,
     # Baseline row (no opts applied).
     buf.write(ROW.format(
         "baseline",
-        " — ", " — ", " — ", " — ",
+        " — ", " — ", " — ",
         fmt_int(base_primary),
         "—", "—",
         fmt_int(static_baseline.get("stack_stores")),
@@ -233,7 +226,6 @@ def format_ablation_report(bench_name: str, target: str, k: int,
         buf.write(ROW.format(
             cfg,
             _chk(cfg, "alg-opt"),
-            _chk(cfg, "irc-coalesce"),
             _chk(cfg, "stack-layout"),
             _chk(cfg, "cb"),
             fmt_int(primary),
@@ -247,7 +239,7 @@ def format_ablation_report(bench_name: str, target: str, k: int,
     ref_primary = _pick_primary(rt_ref, static_ref)
     buf.write(ROW.format(
         "ref (-O2)",
-        " — ", " — ", " — ", " — ",
+        " — ", " — ", " — ",
         fmt_int(ref_primary),
         _vs(base_primary, ref_primary),
         "—",
@@ -261,9 +253,8 @@ def format_ablation_report(bench_name: str, target: str, k: int,
         buf.write("\n  Optimizer contribution  (instrs added when that optimizer is removed):\n")
         pairs = [
             ("alg-opt",       config_results.get("no-alg-opt")),
-            ("irc-coalesce",  config_results.get("no-irc")),
             ("stack-layout",  config_results.get("no-stack")),
-            ("cb-regalloc",   config_results.get("no-cb")),
+            ("cb-regalloc (+ IRC)", config_results.get("no-cb")),
         ]
         for opt_label, res in pairs:
             if res is None:
