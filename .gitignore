@@ -1,18 +1,15 @@
-# benchmarks
+# Benchmark sources (vendored third-party suites)
 benchmarks/
 
-# Resources
-resources/
+# Converted papers / textbook excerpts — large, copyrighted, not ours to commit
+papers/
 
-# Pipeline results
+# Measurement output (regenerable)
 results/
+archive/
 
-# Dev tests
-tests/
-
-# Compiled binaries
-ir_opt_tool
-ir_opt_tool.exe
+# NOTE: docs/ and tests/ are deliberately TRACKED — the plan and the
+# hand-checked correctness cases are part of the project, not scratch.
 
 # Generated / intermediate IR and object files
 *.o

@@ -1,94 +1,60 @@
 cmake_minimum_required(VERSION 3.20)
-project(cpp_port C CXX)
+project(agu_opt C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-include_directories(${CMAKE_SOURCE_DIR})
+# ---------------------------------------------------------------------------
+# No LLVM dependency. clang is invoked as an external front end by the Python
+# harness to emit .ll text, which src/ir/ parses itself. This tree builds with
+# any C++17 compiler on any platform.
+# ---------------------------------------------------------------------------
+
+include_directories(${CMAKE_SOURCE_DIR}/src)
 
 # ---------------------------------------------------------------------------
-# LLVM 17 is required for all targets.
-# ---------------------------------------------------------------------------
-find_package(LLVM 17 REQUIRED CONFIG
-    PATHS /usr/lib/llvm-17/lib/cmake/llvm
-    NO_DEFAULT_PATH)
-
-message(STATUS "LLVM ${LLVM_PACKAGE_VERSION} found at ${LLVM_DIR}")
-
-separate_arguments(LLVM_DEFINITIONS_LIST NATIVE_COMMAND "${LLVM_DEFINITIONS}")
-
-# ---------------------------------------------------------------------------
-# algorithms — pure C++17 algorithm implementations.
-# No LLVM headers; fully portable and independently testable.
+# algorithms — the classical algorithms. Pure C++17, no I/O, no IR
+# dependency; each is independently unit-testable.
 #
-#   su::su_label / su::flip_commutative  (Sethi-Ullman 1970)
-#   irc::briggs_test / irc::george_test / irc::coalesce_pairs  (George & Appel 1996)
-#   cb::IGNode / cb::simplify_and_push   (Chaitin-Briggs 1994 — machine-independent parts)
+#   su::su_label / su::flip_commutative        Sethi & Ullman 1970
+#   cb::simplify_and_push / select_and_assign  Briggs, Cooper & Torczon 1994
+#   irc::briggs_test / george_test             George & Appel 1996
+#   mwpc::build_access_graph / solve           Liao 1995 (greedy path cover)
 # ---------------------------------------------------------------------------
 add_library(algorithms STATIC
-    opt/algorithms/sethi_ullman.cpp
-    opt/algorithms/irc_coalesce.cpp
-    opt/algorithms/cb_coloring.cpp
-    opt/algorithms/mwpc.cpp
+    src/algorithms/sethi_ullman.cpp
+    src/algorithms/irc_coalesce.cpp
+    src/algorithms/cb_coloring.cpp
+    src/algorithms/mwpc.cpp
 )
-target_include_directories(algorithms PUBLIC ${CMAKE_SOURCE_DIR})
-target_compile_options(algorithms PRIVATE -fPIC)
+target_include_directories(algorithms PUBLIC ${CMAKE_SOURCE_DIR}/src)
 
 # ---------------------------------------------------------------------------
-# NPMPassesPlugin — LLVM New Pass Manager IR-level plugin.
-#
-# Registers two function passes:
-#   alg-opt       Sethi-Ullman operand reordering
-#   stack-layout  MWPC-based alloca reordering
-#
-# Usage:
-#   opt-17 --load-pass-plugin=./libNPMPassesPlugin.so \
-#          --passes="mem2reg,alg-opt,stack-layout" input.ll -S -o output.ll
+# Targets below are declared but not yet populated — see docs/PLAN.md §6.
+# Each add_library() stays commented out until its first source file exists so
+# the tree always configures cleanly.
 # ---------------------------------------------------------------------------
-add_library(NPMPassesPlugin MODULE
-    opt/plugins/npm_plugin_entry.cpp
-    opt/plugins/su_pass.cpp
-    opt/plugins/stack_layout_pass.cpp
-)
-target_include_directories(NPMPassesPlugin PRIVATE ${LLVM_INCLUDE_DIRS})
-target_compile_definitions(NPMPassesPlugin PRIVATE ${LLVM_DEFINITIONS_LIST})
-target_compile_options(NPMPassesPlugin PRIVATE -fno-rtti -fno-exceptions)
-target_link_libraries(NPMPassesPlugin PRIVATE algorithms)
-# All LLVM symbols are provided by the host opt/clang process at runtime.
-target_link_options(NPMPassesPlugin PRIVATE -Wl,--allow-shlib-undefined)
-add_custom_command(TARGET NPMPassesPlugin POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        $<TARGET_FILE:NPMPassesPlugin>
-        ${CMAKE_SOURCE_DIR}/libNPMPassesPlugin.so
-    COMMENT "Installing NPMPassesPlugin → ${CMAKE_SOURCE_DIR}/libNPMPassesPlugin.so"
-)
+
+# ir      — .ll text -> linear 3-address IR, CFG, liveness
+# add_library(ir STATIC src/ir/parse_ll.cpp src/ir/cfg.cpp src/ir/liveness.cpp)
+# target_link_libraries(ir PUBLIC algorithms)
+
+# model   — parameterized unit-increment AGU machine model + cost evaluator
+# add_library(model STATIC src/model/machine.cpp src/model/agu_cost.cpp)
+
+# pipeline — stage driver wiring algorithms + ir + model together
+# add_library(pipeline STATIC src/pipeline/driver.cpp)
+# target_link_libraries(pipeline PUBLIC algorithms ir model)
+
+# tools/agu-opt — CLI entry point
+# add_executable(agu-opt tools/agu_opt_main.cpp)
+# target_link_libraries(agu-opt PRIVATE pipeline)
 
 # ---------------------------------------------------------------------------
-# CBRegAllocPlugin — LLVM machine-level RegisterRegAlloc plugin.
-#
-# Implements Chaitin-Briggs optimistic-coloring register allocation.
-# The interference graph node type and simplify-and-push phase are shared
-# with the algorithms library; the LLVM adapter (buildIG, tryColor) lives here.
-#
-# Usage:
-#   clang-17 -O1 \
-#     -Xclang -load -Xclang ./libCBRegAllocPlugin.so \
-#     -mllvm -regalloc=cb  input.ll -o output
+# Tests — hand-checked cases from the source papers (docs/PLAN.md §7 Phase 2).
 # ---------------------------------------------------------------------------
-add_library(CBRegAllocPlugin MODULE
-    opt/plugins/cb_regalloc_plugin.cpp
-    opt/plugins/cb_irc_phase.cpp
-    opt/plugins/cb_mwpc_phase.cpp
-)
-target_include_directories(CBRegAllocPlugin PRIVATE ${LLVM_INCLUDE_DIRS})
-target_compile_definitions(CBRegAllocPlugin PRIVATE ${LLVM_DEFINITIONS_LIST})
-target_compile_options(CBRegAllocPlugin PRIVATE -fno-rtti -fno-exceptions)
-target_link_libraries(CBRegAllocPlugin PRIVATE algorithms)
-target_link_options(CBRegAllocPlugin PRIVATE -Wl,--allow-shlib-undefined)
-add_custom_command(TARGET CBRegAllocPlugin POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy
-        $<TARGET_FILE:CBRegAllocPlugin>
-        ${CMAKE_SOURCE_DIR}/libCBRegAllocPlugin.so
-    COMMENT "Installing CBRegAllocPlugin → ${CMAKE_SOURCE_DIR}/libCBRegAllocPlugin.so"
-)
+enable_testing()
+# add_executable(unit_tests tests/test_main.cpp)
+# target_link_libraries(unit_tests PRIVATE algorithms model)
+# add_test(NAME unit_tests COMMAND unit_tests)
