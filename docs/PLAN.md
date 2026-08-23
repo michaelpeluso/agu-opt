@@ -1,317 +1,357 @@
-# Offset Assignment for Unit-Increment AGUs
+# A Hand-Built DSP Address-Code Compiler
 
-**A holistic optimization pipeline for embedded processors whose address
-generation unit can only step by ±R.**
+**Compile C to a parameterized DSP machine model end to end — basic blocks
+through offset assignment — with every stage implemented by hand from a
+published algorithm.**
 
-_Last updated: 2026-08-01_
-
----
-
-## 0. Thesis
-
-The classical offset-assignment literature (Liao 1995; Leupers & Marwedel 1996;
-Rao & Pande 1999; Zhuang, Lau & Pande 2003) models the cost of a non-adjacent
-memory access as **one** explicit address-arithmetic instruction, regardless of
-how far apart the two variables sit in memory. That model assumes the hardware
-provides an arbitrary-immediate address-register modify instruction
-(`ADAR AR0, N` / `SBAR AR0, N`).
-
-Many real low-end AGUs do not. They provide only auto-increment/decrement by a
-small bounded step — often exactly ±1 — bundled free with the memory access.
-On such a machine the cost of a non-adjacent access is **proportional to layout
-distance**, not flat.
-
-Changing that one assumption changes the problem class:
-
-> **Claim.** For a single address register and unit-only auto-modification
-> (A = 1, R = 1), offset assignment is equivalent to **Minimum Linear
-> Arrangement (MinLA)**, not Maximum Weight Path Cover (MWPC).
-
-This project builds the full optimization pipeline under that corrected cost
-model, measures how much the classical MWPC-derived layouts lose on such
-hardware, and imports modern MinLA heuristics that the offset-assignment
-literature never considered.
+_Last updated: 2026-08-09_
 
 ---
 
-## 1. Machine Model
+## 0. Goal
 
-The evaluation target is a parameterized abstract DSP, `M(G, A, R)`:
+Implement, by hand, a complete DSP address-code generation pipeline — C source
+in, variable layout and address-code cost out. This is a personal
+implementation project, not a research project: every algorithm used is
+already published; nothing here is a novel contribution, and nothing needs to
+be.
 
-| Parameter | Meaning                                                              | Sweep values     |
-| --------- | -------------------------------------------------------------------- | ---------------- |
-| `G`       | general-purpose registers available to the allocator                  | 4, 8, 16         |
-| `A`       | address registers driving the AGU                                     | 1, 2, 4, 8       |
-| `R`       | auto-modify range: AR may change by δ ∈ [−R, +R]                     | 1, 2, 4, ∞       |
+**What makes it worth doing well:** the material is genuinely interesting, and
+a complete, correctly-validated, 11-stage pipeline — spanning six papers from
+1970 to 2018, each implemented faithfully rather than approximated — is a
+substantial engineering artifact in its own right. The bar is not "does this
+teach anyone something new," it's "is this a complete, correct, honestly
+validated piece of work."
 
-**Cost rules.**
+**Deliverables:**
 
-1. Every load/store bundles **one free** address-register modification of
-   magnitude ≤ `R`.
-2. Any further movement requires explicit modify instructions, each also
-   limited to ±`R`. There is no arbitrary-immediate modify.
-3. `R = ∞` recovers the classical model (any distance reachable in one
-   explicit instruction) and exists purely as the comparison baseline.
+1. **A working artifact.** C in, variable layout and address-code cost out,
+   with every stage attributable to a named paper and nothing hand-waved.
+2. **A classical-vs-modern comparison per stage**, where a modern successor
+   exists, measured in one harness on one corpus — not as a research result,
+   but as the natural way to demonstrate that both the 1970s algorithm and its
+   modern replacement are actually understood, not just one of them copied
+   from a tutorial.
 
-**Cost function.** For a layout `pos: vars → {0..n−1}` and access graph edge
-`(u,v)` with weight `w` (number of times `u` and `v` are accessed
-consecutively), let `d = |pos(u) − pos(v)|`. Then
-
-```
-cost(u,v) = w · max(0, ceil(d / R) − 1)
-SOA_cost  = Σ over all edges
-```
-
-At `R = ∞` this collapses to `w · [d > 1]`, i.e. the classical "flat 1 per
-uncovered edge" — confirming the model is a strict generalization.
+**Explicit non-goal:** a new algorithm, a novel result, or a claim that this
+project's numbers tell anyone anything they didn't already know. Offset
+assignment is a solved problem — exact ILP solvers exist that hit proven
+optimality in milliseconds (Mallach 2015, `papers/06-offset-assignment/`).
+This project uses that fact as a validation tool (§6 Phase 1), not as a target
+to beat.
 
 ---
 
-## 2. The Core Result
+## 1. Design Decisions
 
-**At `R = 1`:** `cost(u,v) = w · (d − 1)`, so
+### 1.1 LLVM is a C parser and nothing else
 
 ```
-SOA_cost = Σ w·d  −  Σ w  =  MinLA(layout) − W
+clang -O0 -emit-llvm -S bench.c -o bench.ll
 ```
 
-`W` is the total access-graph edge weight, a constant independent of layout.
-Minimizing SOA cost is therefore **exactly** minimizing `Σ w·d` — the Minimum
-Linear Arrangement objective.
+That is LLVM's **entire** involvement. No optimization passes, no
+LLVM-hosted register allocator, no LLVM link dependency anywhere in
+`src/`. Delete LLVM from the toolchain and the only lost capability is
+reading `.c` files — every optimization decision downstream is this
+project's own code.
 
-**Why this matters:**
+### 1.2 Do NOT run `mem2reg`
 
-- MWPC only rewards making heavy edges *adjacent*; it is indifferent to how far
-  apart the endpoints of an uncovered edge end up. MinLA penalizes every edge
-  in proportion to its stretch. Layouts optimal under one are routinely
-  non-optimal under the other.
-- MinLA is a well-studied problem with a modern heuristic literature (spectral
-  / Fiedler-vector sequencing, multilevel coarsen-refine, simulated annealing)
-  that the offset-assignment line of work — which effectively stopped around
-  2012 — never drew on.
-- For `A > 1` the problem becomes *partition the access graph into `A` parts,
-  then solve MinLA within each part* — a graph-partitioning + arrangement
-  problem, again with modern tooling available.
+```llvm
+; C source:  c = a + b;
 
-**To verify before committing to the write-up** (§10): the equivalence is
-straightforward algebra, but the claim that no prior work states it needs a
-literature check against Sudarsanam, Liao & Devadas (DAC'97), which studies
-address arithmetic with a `−l..+l` auto-increment range and is the closest
-existing treatment.
+; clang -O0, no mem2reg   ← what this pipeline wants
+%1 = load i32, i32* %a          ; access to a
+%2 = load i32, i32* %b          ; access to b
+%3 = add i32 %1, %2
+store i32 %3, i32* %c           ; access to c
+
+; after mem2reg            ← would destroy the input
+%3 = add i32 %a, %b             ; no memory operations at all
+```
+
+`mem2reg` deletes the loads and stores that offset assignment needs as its
+access sequence. Leaving `alloca`s intact means the sequence `a, b, c` falls
+directly out of the IR, with two consequences:
+
+- **Phi nodes are rare or absent.** Values flow through memory rather than
+  across merge points, so out-of-SSA translation is a minor cleanup, not a
+  major stage.
+- **Register allocation does the promotion.** Deciding which `alloca`s earn
+  registers _is_ register allocation, and the ones that stay in memory are
+  exactly the variables offset assignment operates on.
+
+### 1.3 Non-SSA, deliberately
+
+SSA is avoided rather than destroyed after construction — the pipeline never
+builds it in the first place, since `mem2reg` is the step that would. This
+keeps every stage below implementable by hand exactly as described in its
+source paper — leader rules, CFG construction, liveness, webs, interference —
+and matches the assumptions of the offset-assignment literature (Liao,
+Leupers, Zhuang, Mallach all assume non-SSA three-address code with variables
+in memory).
+
+The cost is real: non-SSA interference graphs are not chordal, so SSA-based
+register allocation and its modern spilling/coalescing successors are off the
+table. Chaitin-Briggs (1994) stays as the allocator. The modernization lands
+instead on the stages that are the actual subject of this project — expression
+reordering and offset assignment (§4).
+
+### 1.4 Cost model: flat per uncovered access, not distance-proportional
+
+Every load/store bundles **one free** address-register modification of
+magnitude ≤ `R`. Any larger movement costs **exactly one** explicit
+address-arithmetic instruction — **regardless of distance**. This matches
+real AGUs, which provide an explicit modify instruction with an immediate
+operand (`ADAR AR,N` / `SBAR AR,N` on the DSPs this literature targets), so a
+jump of any size costs one instruction, not one-per-unit-distance.
+
+> Jünger & Mallach state this explicitly: modifications are free "if the
+> offset to the new address is within a certain processor-specific
+> autoin-/decrement range. **Otherwise, an explicit address arithmetic
+> instruction is needed.**" Cost is defined as "the sum of the edge weights
+> that are not in the cover" — flat per uncovered access-graph edge, never
+> proportional to layout distance.
+
+---
+
+## 2. Machine Model
+
+A parameterized abstract DSP, `M(G, A, R)`:
+
+| Parameter | Meaning                                                  | Sweep values |
+| --------- | -------------------------------------------------------- | ------------ |
+| `G`       | general-purpose data registers                           | 4, 8, 16     |
+| `A`       | address registers driving the AGU                        | 1, 2, 4, 8   |
+| `R`       | bundled auto-modify range: AR may change by δ ∈ [−R, +R] | 1, 2, 4      |
+
+```
+SOA_cost(layout) = Σ  w(u,v)  over access-graph edges with |pos(u) − pos(v)| > R
+GOA_cost         = Σ  SOA_cost(partition_i)  +  A       (one unavoidable initial load per AR)
+```
+
+`A = 1` is Simple Offset Assignment; `A > 1` is General Offset Assignment,
+requiring both a variable→AR partition and a per-partition layout.
+
+**Why an abstract model rather than a real target.** General-purpose hardware
+(x86-64, ARM) has displacement addressing — `[base + disp]` — so the cost this
+model measures is identically zero there; there is nothing to optimize on a
+target that doesn't have the constraint. The model exists to make that
+constraint real and sweepable.
 
 ---
 
 ## 3. Pipeline
 
-Every stage is ours; nothing is delegated to a black box, so every effect is
-attributable to a named algorithm.
-
 ```
-C source
-   │  clang -O1 -emit-llvm -S          (external front end: realistic input only)
-   ▼
-.ll text
-   │  src/ir/parse_ll                  → linear 3-address IR
-   ▼
-IR ──► basic blocks ──► CFG ──► liveness / webs         src/ir/
-   │
-   ├─ 1. Algebraic reorder (Sethi-Ullman + LCAS)        changes access SEQUENCE
-   ├─ 2. Coalescing (Briggs / George tests)             changes access GRAPH
-   ├─ 3. Register allocation (Chaitin-Briggs)           decides what LIVES IN MEMORY
-   ├─ 4. Access-sequence construction                   → weighted access graph
-   ├─ 5. Layout: MWPC (classical) | MinLA (ours)        → variable offsets
-   └─ 6. AGU assignment + cost evaluation               src/model/
-   ▼
-Cost report under M(G, A, R)
+bench.c
+  │  clang -O0 -emit-llvm -S                          ← LLVM's only job
+  ▼
+bench.ll   (three-address, allocas intact, loads/stores explicit)
+  │  src/ir/parse_ll        → flat instruction list
+  ▼
+┌─ HAND-BUILT FROM HERE ──────────────────────────────────────────┐
+│ 1.  Three leader rules            → basic blocks                │
+│ 2.  CFG construction              → control-flow graph          │
+│ 3.  Liveness analysis             → live-in / live-out          │
+│ 4.  Web construction              → atomic variables            │
+│ 5.  Interference graph                                          │
+│ 6.  Expression reordering         → access SEQUENCE             │
+│ 7.  Coalescing                    → fewer copies                │
+│ 8.  Register allocation           → who spills to memory        │
+│ 9.  Access-sequence construction  → weighted access GRAPH       │
+│ 10. Offset assignment (SOA/GOA)   → variable layout             │
+│ 11. Cost evaluation under M(G,A,R)                               │
+└───────────────────────────────────────────────────────────────┘
+  ▼
+cost report
 ```
-
-The intellectual hook is the **coupling between stages 1–3 and stage 5**:
-algebraic reordering rewrites the access sequence, coalescing merges access-graph
-nodes, and allocation determines which values are memory-resident at all. All
-three change the MinLA instance that stage 5 must solve. Decisions made to
-minimize register pressure are not the decisions that minimize AGU cost.
 
 ---
 
-## 4. Repository Layout
+## 4. Algorithms per Stage
+
+Papers live in [`../papers/`](../papers/), organized by these stage numbers
+(see `papers/README.md` for the full index, roles, and citation details).
+
+| #    | Stage               | Classical (baseline arm)                                                                                                                  | Modern (comparison arm)                                                                                                                                                                                                                                                                  |
+| ---- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1–2  | Blocks + CFG        | Dragon Book §8 leader rules                                                                                                               | — _(settled; no modern counterpart needed)_                                                                                                                                                                                                                                              |
+| 3    | Liveness            | Dragon §9.2.5 Algorithm 9.14; Kildall 1973 (foundational lattice framework)                                                               | Cooper, Harvey & Kennedy 2004 — reverse postorder on the _reverse_ CFG for backward problems; converges in `d(G)+3` passes                                                                                                                                                               |
+| 4–5  | Webs + interference | Standard construction from liveness                                                                                                       | — _(settled)_                                                                                                                                                                                                                                                                            |
+| 6    | Expression reorder  | Sethi & Ullman 1970                                                                                                                       | **Required correction:** Appel & Supowit 1987 generalizes labeling to multiple register classes — the machine model has both `G` and `A` registers, which classical SU cannot express. **Modern:** Rawat et al. 2018 generalizes SU from trees to DAGs, which is what real code produces |
+| 7    | Coalescing          | George & Appel 1996 (IRC, Briggs/George conservative tests)                                                                               | Park & Moon 2004 — coalesce aggressively first, then selectively undo. Non-SSA, outperforms IRC on move elimination. Bouchez, Darte & Rastello 2008 improves on both; optional, adopt only if Park-Moon lands cleanly                                                                    |
+| 8    | Register allocation | Briggs, Cooper & Torczon 1994 (optimistic coloring)                                                                                       | — _(every modern successor — chordal/SSA coloring, PBQP, puzzle-solving — requires SSA form, which §1.3 rules out)_                                                                                                                                                                      |
+| 9–10 | Offset assignment   | Liao 1996 (primary source: access graph, MWPC, NP-hardness proof); Leupers & Marwedel 1996 (Tie-break SOA, the field's standard baseline) | Jünger & Mallach 2013 — SOA → Maximum Weight Hamiltonian Path → Hamiltonian cycle → **TSP**, unlocking Lin-Kernighan/LKH. Zhuang & Pande 2010 adds coalescence-based simplification plus optimal post/pre-modification selection across basic blocks                                     |
+| 11   | Cost model          | `src/model/` — implements §1.4/§2 directly                                                                                                | —                                                                                                                                                                                                                                                                                        |
+
+Reference-only, not implemented: Mallach & Castañeda Lozano 2014 and Mallach
+2015 (exact ILP — informs the validation approach in §6 Phase 1, not run as
+part of the pipeline); Kandemir, Irwin, Chen & Ramanujam 2003 (address
+register assignment given a fixed layout).
+
+---
+
+## 5. Repository Layout
 
 ```
 src/
-  algorithms/     pure C++17, no I/O, no IR dependency — independently testable
-    sethi_ullman.{h,cpp}     Sethi & Ullman 1970
-    cb_coloring.{h,cpp}      Briggs, Cooper & Torczon 1994
-    irc_coalesce.{h,cpp}     George & Appel 1996
-    mwpc.{h,cpp}             Liao 1995 greedy path cover  (classical baseline)
-    minla.{h,cpp}            NEW — linear-arrangement solvers (§5)
-  ir/             .ll text -> 3-address IR, CFG, liveness, webs
-  model/          machine model M(G,A,R) + AGU cost evaluator
-  pipeline/       stage driver
-tools/            agu-opt CLI entry point
-harness/          Python: benchmark compile, parameter sweep, reporting
-tests/            hand-checked cases from the source papers
-benchmarks/       DSP kernels + embedded suite sources
+  algorithms/     pure C++17, no I/O, no IR dependency — unit-testable alone
+                  DONE: sethi_ullman, cb_coloring, irc_coalesce, mwpc
+    sethi_ullman.{h,cpp}     Sethi-Ullman + Appel-Supowit generalization
+    cb_coloring.{h,cpp}      Chaitin-Briggs optimistic coloring
+    irc_coalesce.{h,cpp}     George-Appel IRC
+    mwpc.{h,cpp}             Liao greedy path cover
+    soa_tsp.{h,cpp}          Jünger-Mallach transformation + Lin-Kernighan  [not yet started]
+  ir/             .ll parse → three-address IR, blocks, CFG, liveness, webs  [not yet started]
+  model/          machine model M(G,A,R) + cost evaluator                    [not yet started]
+  pipeline/       stage driver                                               [not yet started]
+tools/            agu-opt CLI entry point                                    [not yet started]
+harness/          Python: benchmark runs, parameter sweep, reporting         [not yet started]
+tests/            hand-checked cases taken from the papers                   [not yet started]
+benchmarks/       DSPstone kernel C sources
+papers/           reference PDFs, indexed by stage — see papers/README.md
 docs/             this plan
-papers/           reference material (not tracked)
+archive/          superseded LLVM-plugin design (see archive/llvm-pipeline/); kept for reference, not built
 results/          measurement output (not tracked)
 ```
 
-**Invariant:** `src/algorithms/` never includes anything from `src/ir/` or
-`src/model/`. It stays a library of paper algorithms that a unit test can
-exercise on hand-built graphs.
+**Invariant:** `src/algorithms/` never includes from `src/ir/` or
+`src/model/`. It stays a library of paper algorithms exercisable on
+hand-built graphs, independent of where the IR came from.
+
+`CMakeLists.txt` declares the `ir`/`model`/`pipeline`/`agu-opt`/`unit_tests`
+targets commented out, each keyed to the source files that will populate it —
+uncomment as each is built, per the roadmap below.
 
 ---
 
-## 5. Algorithm Inventory
+## 6. Roadmap
 
-### Classical (baselines — implemented)
+### Phase 1 — Cost model and SOA/GOA solvers, validated first
 
-| Algorithm            | Source                        | Role in pipeline                   |
-| -------------------- | ----------------------------- | ---------------------------------- |
-| Sethi-Ullman labeling | Sethi & Ullman 1970          | Stage 1 — operand reorder          |
-| Chaitin-Briggs        | Briggs, Cooper & Torczon 1994 | Stage 3 — optimistic coloring      |
-| George-Appel IRC      | George & Appel 1996           | Stage 2 — conservative coalescing  |
-| Greedy MWPC           | Liao 1995                     | Stage 5 — **classical baseline**   |
+Implement `src/model/` and the SOA/GOA solvers (`src/algorithms/soa_tsp.*`
+plus the existing `mwpc.*`), driven **directly from access sequences, no IR
+involved**. Validation uses three self-contained tiers:
 
-### Modern additions (to implement)
+1. **Brute-force oracle.** A layout is a permutation of `n` variables
+   (reversal is equivalent, so `n!/2` distinct layouts). Exhaustive search
+   gives _provably_ optimal cost for `n ≤ 10–11` — well under a second to
+   enumerate — covering most individual basic blocks and small DSP kernels
+   outright. Primary correctness check; needs no external data. Kept as
+   brute force deliberately rather than replaced by a faster exact method
+   (e.g. Held-Karp DP) — see the deliverable below for why.
+2. **Hand-worked paper examples**, shared with Phase 2 below.
+3. **External plausibility check.** `papers/06-offset-assignment/junger-
+mallach2013-soa-as-traveling-salesman.pdf`, Table 4, reports aggregate SOA
+   cost on a `dspstone` subset (23 instances): `OFU=1442, Liao=1113, ...,
+optimal=1067` — a ~4.3% Liao-to-optimal gap. Since DSPstone is also this
+   project's own corpus (§8), this project's Liao-greedy implementation
+   landing in a comparable range is a legitimate sanity check — not exact
+   parity, since the extraction toolchains differ, but a real cross-check.
 
-| Algorithm                      | Why                                                        |
-| ------------------------------ | ---------------------------------------------------------- |
-| **Spectral sequencing**        | Order by Fiedler vector of the access-graph Laplacian. Standard MinLA heuristic; O(n·iters) via power iteration. Cheap, strong, and gives the write-up a non-1990s method. |
-| **Multilevel refine**          | Coarsen the access graph, arrange, uncoarsen with local swaps. The workhorse of modern graph-layout tooling. |
-| **AGU-aware coalescing tiebreak** | Among conservatively-safe (Briggs/George-passing) merges, prefer the one minimizing predicted MinLA stretch. This is the stage-2/stage-5 coupling made explicit. |
+Doing this first means every later number rests on a solver known to be
+correct, and it is the phase most likely to expose a misunderstanding of the
+cost model while it is still cheap to fix.
 
-### Explicitly out of scope
-
-Floating-point register classes, rematerialization, array-index address
-computation (`a[i*4]` — an AGU sub-problem with its own literature),
-inter-procedural / global-variable layout.
-
----
-
-## 6. Build Targets
-
-`CMakeLists.txt` declares each target commented out until its first source file
-exists, so the tree always configures cleanly.
-
-| Target       | Depends on            | Status |
-| ------------ | --------------------- | ------ |
-| `algorithms` | —                     | builds |
-| `ir`         | algorithms            | todo   |
-| `model`      | —                     | todo   |
-| `pipeline`   | algorithms, ir, model | todo   |
-| `agu-opt`    | pipeline              | todo   |
-| `unit_tests` | algorithms, model     | todo   |
-
-No LLVM link dependency. clang is invoked as an external process by the
-harness; the C++ tree parses `.ll` text itself and builds with any C++17
-compiler on any platform.
-
----
-
-## 7. Roadmap
-
-### Phase 1 — Model first, and alone
-
-Implement `src/model/` (machine model + cost evaluator) and `src/algorithms/minla.cpp`
-with **no IR involved**. Drive it from hand-written access graphs, including the
-worked examples in the source papers. Deliverable: a table showing MWPC-optimal
-and MinLA-optimal layouts diverging on a small graph, with costs under `R = 1`
-vs `R = ∞`.
-
-This is the whole contribution in miniature. If it does not show a divergence,
-the thesis is wrong and everything downstream is wasted — so it goes first.
+**Deliverable: a brute-force-vs-heuristic timing table.** For the walkthrough
+example(s) and a handful of DSPstone blocks near the `n=10–11` ceiling, report
+`n`, brute-force time, greedy/heuristic time, and the optimality gap between
+them. This does double duty: it's the validation evidence for Phase 1, and it's
+a concrete, legible demonstration of _why_ the field needed heuristics at all
+— the combinatorial blow-up from `n=10` (sub-second) to `n=13` (effectively
+never) next to a heuristic solving the same instance in microseconds. For the
+small worked examples specifically (Zhuang Fig. 1, Jünger-Mallach Fig. 1),
+brute force is also the more honest choice, not just the simpler one — a
+reader can verify "provably optimal" by the argument "every layout was tried,"
+without needing to trust a DP recurrence's correctness.
 
 ### Phase 2 — Correctness cases
 
-Hand-checked unit tests per algorithm against known answers from the papers
-(Briggs' diamond graph for optimistic coloring; a labeled expression tree for
-Sethi-Ullman; interference graphs with known Briggs/George outcomes). Ground
-truth comes from the papers, not from a reference implementation.
+Hand-checked unit tests per algorithm, ground truth taken from the papers
+themselves: Briggs' diamond graph for optimistic coloring, a labeled
+expression tree for Sethi-Ullman, interference graphs with known
+Briggs/George coalescing outcomes.
 
 ### Phase 3 — IR front end
 
-`src/ir/`: `.ll` parse → 3-address IR → basic blocks → CFG → liveness → webs.
-Integer, load/store, branch, call only. No floating point, no vectors. Validate
-by round-tripping a handful of kernels and eyeballing block/liveness output.
+`src/ir/`: `.ll` parse → flat three-address list → leader rules → CFG →
+liveness → webs → interference. Integer, load/store, branch, call only. No
+floating point, no vectors.
 
 ### Phase 4 — Wire the pipeline
 
-Stage driver end to end on real kernels. First real numbers.
+Stage driver end to end on DSPstone kernels. First full-pipeline numbers.
 
-### Phase 5 — Sweep
+### Phase 5 — Comparison arms and sweep
 
-Sweep `M(G, A, R)` and report how each stage's contribution varies. This is the
-headline result — a family of curves, not a single number.
-
----
-
-## 8. Evaluation Methodology
-
-**Metric: static address-arithmetic instruction count under the model**, plus
-data-segment size. This is the standard metric in the offset-assignment
-literature, which reports address instructions saved rather than wall-clock —
-correctly so, since the effect is invisible on general-purpose hardware whose
-displacement addressing modes make AGU cost identically zero.
-
-**Two comparisons, both cheap because we own every stage:**
-
-1. **Incremental ladder** — stages switched on one at a time, cumulatively.
-   One table, one row per stage. Isolates each algorithm's contribution.
-
-2. **Parameter sweep** — the same pipeline across `M(G, A, R)`. Produces claims
-   of the form _"the algebraic-reorder stage contributes X% at A = 1 but
-   collapses beyond A = 2"_, which is a finding, not a restatement.
-
-**Key head-to-head:** classical MWPC layout vs. MinLA layout, both evaluated
-under `R = 1`. The gap is the cost of the literature's flat-cost assumption on
-unit-increment hardware — the number the paper is built around.
+Classical vs. modern per stage (§4); then sweep `M(G, A, R)` (§2).
 
 ---
 
-## 9. Benchmarks
+## 7. Evaluation
 
-DSP kernels are the field-standard input for this problem and stress it far
-better than general-purpose code: tight loops, dense array access, high memory
-traffic.
+**Primary metric:** static address-arithmetic instruction count under the
+model, plus data-segment size.
 
-| Tier      | Kernels                                              | Why                                           |
-| --------- | ---------------------------------------------------- | --------------------------------------------- |
-| Primary   | FIR, IIR, dot product, LMS, matrix multiply, FFT     | DSPStone-style; comparable to published numbers |
-| Secondary | Existing embedded-suite C benchmarks                 | Larger, control-flow-heavy, real programs      |
+**Two experiments:**
 
-Access-graph edge weights are static estimates (transition counts) unless a
-profile is available — matching the literature's default.
+1. **Classical vs. modern, per stage.** One stage swapped at a time,
+   everything else held fixed.
+2. **Parameter sweep** across `M(G, A, R)`.
 
----
-
-## 10. Related Work and Positioning
-
-The citation chain, in order:
-
-1. **Bartley 1992** — stack-frame layout for restricted addressing modes.
-2. **Liao et al. 1995/1996** — formalizes SOA/GOA; access graph; MWPC; proves NP-completeness.
-3. **Leupers & Marwedel 1996** — Tie-break SOA heuristic; GOA variable partitioning.
-4. **Sudarsanam, Liao & Devadas 1997** — auto-increment range `−l..+l` with `k` address registers. **Closest prior art; must be read closely (§2).**
-5. **Rao & Pande 1999** — least-cost access sequence via algebraic transformation.
-6. **Atri, Ramanujam & Kandemir 2000** — Incremental-Solve-SOA.
-7. **Zhuang, Lau & Pande 2003** — variable coalescence; access-graph simplification.
-8. **Ottoni et al. 2001; Gebotys 1997** — address-register allocation for arrays.
-9. _(this work)_ — distance-proportional cost for bounded-step AGUs; equivalence to MinLA; modern arrangement heuristics.
-
-On the register-allocation side, Chaitin-Briggs and George-Appel IRC are
-positioned against the modern state of the art — SSA/chordal-graph allocation
-(Hack & Goos; Pereira & Palsberg, ~2005) and production greedy allocators — as
-deliberate choices, since the classical formulation is what composes with the
-storage-assignment stages.
+**Baseline discipline.** Every comparison is against a published baseline —
+Tie-break SOA for offset assignment, George-Appel for coalescing — never
+against "no optimization." A large win over an unoptimized baseline is not
+evidence of anything.
 
 ---
 
-## 11. Risks and Open Questions
+## 8. Benchmarks
 
-| Risk                                                             | Mitigation                                                                 |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| The MinLA equivalence is already stated in prior work            | Read Sudarsanam 1997 and Liao's TOPLAS version closely **before** Phase 3. Phase 1 is cheap enough to be worth doing regardless. |
-| MWPC and MinLA layouts turn out to rarely diverge in practice    | This is itself a publishable negative result, but it caps the contribution. Phase 1 detects it in days, not weeks. |
-| `.ll` parsing balloons in scope                                  | Restrict to integer/load/store/branch. Fall back to hand-written 3-address kernels — the algorithms do not care where the IR came from. |
-| Static edge-weight estimates understate real behavior            | Report static counts as primary (matching the literature); note profile weighting as future work. |
-| Sweep produces noise rather than a trend                         | The model is deterministic — no measurement noise exists. Any non-monotonicity is a real property worth explaining. |
+| Tier      | Source                                                         | Purpose                                                                                       |
+| --------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Primary   | **DSPstone** kernels — FIR, IIR, dot product, LMS, FFT, matrix | Full-pipeline runs; also the corpus the Phase 1 plausibility check (§6) is comparable against |
+| Secondary | Existing embedded-suite C sources                              | Larger, control-flow-heavy programs                                                           |
+
+Access sequences come from running the Phase 3 IR front end over these C
+sources — there is no separate benchmark file to obtain; generating the
+corpus is a side effect of building the front end. Edge weights are static
+transition counts unless a profile is available, matching the literature
+default.
+
+---
+
+## 9. Open Items
+
+Tracked in full in [`../papers/README.md`](../papers/README.md).
+
+- **Huynh, Amaral, Berube & Touati 2011** (_ACM TECS_) — deepens the ARA/SOA
+  related-work discussion. Not obtained; not blocking anything.
+- The original **OffsetStone** dataset is confirmed unrecoverable (its host
+  domain went offline 2014–2015). Not an open item — §6 Phase 1's validation
+  approach was designed without depending on it.
+
+---
+
+## 10. Risks
+
+| Risk                                    | Mitigation                                                                                                                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.ll` parsing balloons in scope         | Restrict to integer/load/store/branch. Fall back to hand-written three-address kernels — the algorithms do not care where the IR came from                                    |
+| Modern-vs-classical deltas are noise    | Report them as noise. A null result honestly reported is a valid outcome, and the harness itself is what has value                                                            |
+| Scope creep back toward a novelty claim | The contribution is the artifact and the comparison. Any new-algorithm idea gets checked against real ISA documentation and the primary literature before it enters this plan |
+| Residual phi nodes mishandled           | Rare at `-O0` without `mem2reg` (§1.2), but not zero. Follow Boissinot et al. 2009 (`papers/out-of-scope/`) for the lost-copy and swap cases rather than improvising          |
+
+---
+
+## Additional
+
+Implement more DSP constraints in the model, such as:
+
+- processor units
+- instruction latencies
+- memory ports
+
+Maybe implement VLIW
