@@ -58,3 +58,33 @@ ctest --test-dir build
 | `src/pipeline/`, `agu-opt` CLI, `harness/` | Planned |
 
 The order of work is in [docs/PLAN.md](docs/PLAN.md) §6.
+
+## Results
+
+Measured by `./build/bench` with a fixed seed, so every run gives the same
+costs. Inputs are random access sequences over n variables, of length 3n and 5n,
+not real programs. Full output: [docs/bench_results.txt](docs/bench_results.txt).
+Machine: Intel i7-10870H, WSL2, g++ 11.4, Release build.
+
+**Offset assignment.** Liao's greedy path cover against the exact optimum found
+by trying every layout (one address register, R = 1):
+
+| Variables | Instances | Greedy cost above optimal | Greedy exactly optimal | Greedy time | Brute-force time |
+| --------- | --------- | ------------------------- | ---------------------- | ----------- | ---------------- |
+| 7         | 2,000     | 5.3%                      | 58%                    | 1.7 µs      | 0.24 ms          |
+| 8         | 2,000     | 5.5%                      | 48%                    | 2.6 µs      | 1.9 ms           |
+| 9         | 2,000     | 5.7%                      | 38%                    | 3.4 µs      | 17 ms            |
+| 10        | 400       | 6.0%                      | 29%                    | 4.3 µs      | 182 ms           |
+| 11        | 20        | 5.5%                      | 35%                    | 6.1 µs      | 2.0 s            |
+| **All**   | **6,420** | **5.6%**                  | **47%**                |             |                  |
+
+Greedy cost is 22.5% below order-of-first-use layout. On the worked example in
+Jünger & Mallach Fig. 1, greedy reaches the proven optimum (cost 6 → 3). An exact
+Minimum Linear Arrangement layout is worse under this cost model in 67 of 300
+instances. Timings vary between runs; costs do not.
+
+**Correctness on random inputs.** 0 violations in 18,000 checks:
+
+- Briggs coloring: 6,000 interference graphs, no two neighbors share a register.
+- Conservative coalescing: 2,000 colorable graphs, all still colorable after merging.
+- Sethi-Ullman: 10,000 expression trees, each reaches the lowest possible label.

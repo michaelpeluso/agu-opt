@@ -1,0 +1,26 @@
+Junger & Mallach Fig. 1 | first-use 6 greedy 3 optimal 3
+sethi-ullman random 8-leaf trees 10000 | flip lowered the label 1615 | missed the best label 0
+MinLA layouts are suboptimal under flat cost in 67/300 instances (cost 2066 vs 1982)
+coalesce graphs=2000 copies 22594 merged 2527 (11.2%) | lost colorability 0 | degree mismatches 0 | interfering pairs merged 0
+color n=40 p=0.10 k=4 graphs=1000 | spill candidates 32, spills 14 (recovered 56.2%) | graphs with candidates 27, rescued to 0 spills 15 | invalid edges 0
+color n=40 p=0.20 k=4 graphs=1000 | spill candidates 7614, spills 5112 (recovered 32.9%) | graphs with candidates 1000, rescued to 0 spills 0 | invalid edges 0
+color n=40 p=0.30 k=4 graphs=1000 | spill candidates 14782, spills 11236 (recovered 24.0%) | graphs with candidates 1000, rescued to 0 spills 0 | invalid edges 0
+color n=40 p=0.10 k=8 graphs=1000 | spill candidates 0, spills 0 (recovered 0.0%) | graphs with candidates 0, rescued to 0 spills 0 | invalid edges 0
+color n=40 p=0.20 k=8 graphs=1000 | spill candidates 0, spills 0 (recovered 0.0%) | graphs with candidates 0, rescued to 0 spills 0 | invalid edges 0
+color n=40 p=0.30 k=8 graphs=1000 | spill candidates 2516, spills 71 (recovered 97.2%) | graphs with candidates 935, rescued to 0 spills 871 | invalid edges 0
+n= 7 len=21 inst=1000 | first-use   9465 greedy   7052 optimal   6560 | gap 7.50% vs first-use -25.5% | greedy optimal 582/1000 beats oracle 0 | greedy 1.74us brute 237us layouts 2520
+n= 8 len=24 inst=1000 | first-use  11832 greedy   8842 optimal   8220 | gap 7.57% vs first-use -25.3% | greedy optimal 491/1000 beats oracle 0 | greedy 2.87us brute 1941us layouts 20160
+n= 9 len=27 inst=1000 | first-use  14140 greedy  10924 optimal  10146 | gap 7.67% vs first-use -22.7% | greedy optimal 389/1000 beats oracle 0 | greedy 3.39us brute 15405us layouts 181440
+n=10 len=30 inst= 200 | first-use   3314 greedy   2589 optimal   2390 | gap 8.33% vs first-use -21.9% | greedy optimal 64/200 beats oracle 0 | greedy 3.78us brute 152720us layouts 1814400
+n=11 len=33 inst=  10 | first-use    185 greedy    143 optimal    132 | gap 8.33% vs first-use -22.7% | greedy optimal 3/10 beats oracle 0 | greedy 4.08us brute 1696588us layouts 19958400
+n= 7 len=35 inst=1000 | first-use  18040 greedy  13875 optimal  13321 | gap 4.16% vs first-use -23.1% | greedy optimal 578/1000 beats oracle 0 | greedy 1.64us brute 236us layouts 2520
+n= 8 len=40 inst=1000 | first-use  22296 greedy  17282 optimal  16531 | gap 4.54% vs first-use -22.5% | greedy optimal 472/1000 beats oracle 0 | greedy 2.34us brute 1857us layouts 20160
+n= 9 len=45 inst=1000 | first-use  26576 greedy  21112 optimal  20174 | gap 4.65% vs first-use -20.6% | greedy optimal 369/1000 beats oracle 0 | greedy 3.35us brute 18281us layouts 181440
+n=10 len=50 inst= 200 | first-use   6154 greedy   4948 optimal   4723 | gap 4.76% vs first-use -19.6% | greedy optimal 53/200 beats oracle 0 | greedy 4.86us brute 211769us layouts 1814400
+n=11 len=55 inst=  10 | first-use    357 greedy    281 optimal    270 | gap 4.07% vs first-use -21.3% | greedy optimal 4/10 beats oracle 0 | greedy 8.13us brute 2360419us layouts 19958400
+n=12 len=36 inst=   1 | first-use     21 greedy     16 optimal     13 | gap 23.08% vs first-use -23.8% | greedy optimal 0/1 beats oracle 0 | greedy 4.60us brute 18501693us layouts 239500800
+
+SUMMARY (n = 7..11)
+  instances 6420, layouts scored by brute force 1533168000
+  greedy above optimal 5.55%, greedy exactly optimal 46.8%, greedy below first-use 22.5%
+  randomized checks 18000 (coloring 6000, coalescing 2000, sethi-ullman 10000), violations 0
