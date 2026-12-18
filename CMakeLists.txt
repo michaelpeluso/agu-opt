@@ -20,7 +20,7 @@ include_directories(${CMAKE_SOURCE_DIR}/src)
 #   su::su_label / su::flip_commutative        Sethi & Ullman 1970
 #   cb::simplify_and_push / select_and_assign  Briggs, Cooper & Torczon 1994
 #   irc::briggs_test / george_test             George & Appel 1996
-#   mwpc::build_access_graph / solve           Liao 1995 (greedy path cover)
+#   mwpc::build_access_graph / solve           Liao 1996 (greedy path cover)
 # ---------------------------------------------------------------------------
 add_library(algorithms STATIC
     src/algorithms/sethi_ullman.cpp
@@ -29,6 +29,21 @@ add_library(algorithms STATIC
     src/algorithms/mwpc.cpp
 )
 target_include_directories(algorithms PUBLIC ${CMAKE_SOURCE_DIR}/src)
+
+# ---------------------------------------------------------------------------
+# model — parameterized AGU machine model M(G,A,R) + cost evaluator.
+#
+#   agu::soa_cost / goa_cost              cost under M(G,A,R)  (PLAN.md §1.4, §2)
+#   agu::brute_force_optimal_soa          exact n!/2 oracle    (PLAN.md §6 Phase 1)
+#
+# Depends on algorithms/ for the access-graph type and builder. The reverse is
+# forbidden: algorithms/ stays free of ir/ and model/ (PLAN.md §5).
+# ---------------------------------------------------------------------------
+add_library(model STATIC
+    src/model/agu_cost.cpp
+)
+target_link_libraries(model PUBLIC algorithms)
+target_include_directories(model PUBLIC ${CMAKE_SOURCE_DIR}/src)
 
 # ---------------------------------------------------------------------------
 # Targets below are declared but not yet populated — see docs/PLAN.md §6.
@@ -40,9 +55,6 @@ target_include_directories(algorithms PUBLIC ${CMAKE_SOURCE_DIR}/src)
 # add_library(ir STATIC src/ir/parse_ll.cpp src/ir/cfg.cpp src/ir/liveness.cpp)
 # target_link_libraries(ir PUBLIC algorithms)
 
-# model   — parameterized unit-increment AGU machine model + cost evaluator
-# add_library(model STATIC src/model/machine.cpp src/model/agu_cost.cpp)
-
 # pipeline — stage driver wiring algorithms + ir + model together
 # add_library(pipeline STATIC src/pipeline/driver.cpp)
 # target_link_libraries(pipeline PUBLIC algorithms ir model)
@@ -52,9 +64,17 @@ target_include_directories(algorithms PUBLIC ${CMAKE_SOURCE_DIR}/src)
 # target_link_libraries(agu-opt PRIVATE pipeline)
 
 # ---------------------------------------------------------------------------
-# Tests — hand-checked cases from the source papers (docs/PLAN.md §7 Phase 2).
+# Tests — hand-checked cases from the source papers (docs/PLAN.md §6 Phase 2).
 # ---------------------------------------------------------------------------
 enable_testing()
-# add_executable(unit_tests tests/test_main.cpp)
-# target_link_libraries(unit_tests PRIVATE algorithms model)
-# add_test(NAME unit_tests COMMAND unit_tests)
+add_executable(unit_tests
+    tests/test_main.cpp
+    tests/test_agu_cost.cpp
+    tests/test_mwpc.cpp
+    tests/test_sethi_ullman.cpp
+    tests/test_irc_coalesce.cpp
+    tests/test_cb_coloring.cpp
+)
+target_link_libraries(unit_tests PRIVATE algorithms model)
+target_include_directories(unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+add_test(NAME unit_tests COMMAND unit_tests)
