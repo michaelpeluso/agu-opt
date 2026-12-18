@@ -46,22 +46,27 @@ target_link_libraries(model PUBLIC algorithms)
 target_include_directories(model PUBLIC ${CMAKE_SOURCE_DIR}/src)
 
 # ---------------------------------------------------------------------------
-# Targets below are declared but not yet populated — see docs/PLAN.md §6.
-# Each add_library() stays commented out until its first source file exists so
-# the tree always configures cleanly.
+# ir — readers for CS 6291 three-address code and clang -O0 LLVM IR, plus the
+# front-end stages ported from the author's hw3 Python.
+#
+#   ir::basic_blocks / control_flow_graph        leader rules, CFG
+#   ir::liveness / webs / interference_graph     dataflow, webs, interference
 # ---------------------------------------------------------------------------
+add_library(ir STATIC
+    src/ir/read_three_address.cpp
+    src/ir/read_ll.cpp
+    src/ir/blocks.cpp
+    src/ir/liveness.cpp
+)
+target_include_directories(ir PUBLIC ${CMAKE_SOURCE_DIR}/src)
 
-# ir      — .ll text -> linear 3-address IR, CFG, liveness
-# add_library(ir STATIC src/ir/parse_ll.cpp src/ir/cfg.cpp src/ir/liveness.cpp)
-# target_link_libraries(ir PUBLIC algorithms)
+# pipeline — runs every stage in order (docs/PLAN.md §3)
+add_library(pipeline STATIC src/pipeline/driver.cpp)
+target_link_libraries(pipeline PUBLIC ir algorithms model)
 
-# pipeline — stage driver wiring algorithms + ir + model together
-# add_library(pipeline STATIC src/pipeline/driver.cpp)
-# target_link_libraries(pipeline PUBLIC algorithms ir model)
-
-# tools/agu-opt — CLI entry point
-# add_executable(agu-opt tools/agu_opt_main.cpp)
-# target_link_libraries(agu-opt PRIVATE pipeline)
+# tools/agu-opt — command-line entry point
+add_executable(agu-opt tools/agu_opt_main.cpp)
+target_link_libraries(agu-opt PRIVATE pipeline)
 
 # ---------------------------------------------------------------------------
 # Tests — hand-checked cases from the source papers (docs/PLAN.md §6 Phase 2).
@@ -74,8 +79,10 @@ add_executable(unit_tests
     tests/test_sethi_ullman.cpp
     tests/test_irc_coalesce.cpp
     tests/test_cb_coloring.cpp
+    tests/test_ir.cpp
+    tests/test_pipeline.cpp
 )
-target_link_libraries(unit_tests PRIVATE algorithms model)
+target_link_libraries(unit_tests PRIVATE pipeline)
 target_include_directories(unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
 add_test(NAME unit_tests COMMAND unit_tests)
 

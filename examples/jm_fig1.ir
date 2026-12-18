@@ -1,0 +1,6 @@
+# Junger & Mallach, Fig. 1, in CS 6291 three-address form
+#   c = a + b;  f = g - c;  c = c - e;  d = c * f;
+add, c, a, b,
+sub, f, g, c,
+sub, c, c, e,
+mult, d, c, f,

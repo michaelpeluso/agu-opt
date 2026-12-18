@@ -68,19 +68,19 @@ def offset_assignment():
     # 1. code and access sequence (Junger & Mallach Fig. 1)
     s.rect(16, 16, 230, 220)
     s.text(30, 40, "1. Code to access sequence", weight=700)
-    for i, ln in enumerate(["c = a + b;", "f = g - c;", "c = c - e;", "d = c * f;"]):
+    for i, ln in enumerate(["add,  c, a, b,", "sub,  f, g, c,", "sub,  c, c, e,", "mult, d, c, f,"]):
         s.text(44, 72 + 22 * i, ln, size=14, family=MONO)
     s.arrow(131, 160, 131, 182)
     s.text(131, 210, "a b c g c f c e c c f d", size=14, anchor="middle", family=MONO, weight=600)
-    s.text(131, 228, "operands in evaluation order", size=11, fill=MUTED, anchor="middle")
+    s.text(131, 228, "sources read, then result written", size=11, fill=MUTED, anchor="middle")
 
     # 2. access graph and greedy cover. Edge weights from mwpc::build_access_graph.
     s.rect(262, 16, 502, 220)
     s.text(276, 40, "2. Access graph and greedy path cover", weight=700)
     pos = {"a": (310, 95), "b": (395, 95), "c": (500, 160), "g": (420, 192),
            "e": (580, 192), "f": (600, 95), "d": (700, 95)}
-    covered = [("a", "b", 1), ("c", "f", 3), ("c", "e", 2), ("d", "f", 1)]
-    rejected = [("b", "c", 1), ("c", "g", 2)]
+    covered = [("a", "b", 1), ("c", "f", 3), ("c", "g", 2), ("d", "f", 1)]
+    rejected = [("b", "c", 1), ("c", "e", 2)]
     for u, v, w in rejected:
         (x1, y1), (x2, y2) = pos[u], pos[v]
         s.line(x1, y1, x2, y2, stroke=LINE, sw=1.5, dash="5 4")
@@ -120,8 +120,8 @@ def offset_assignment():
 
     row(370, "Order of first use", list("abcgfed"), [("c", "e", 2), ("c", "f", 3), ("d", "f", 1)], 6, ORANGE,
         "the unoptimized baseline")
-    row(470, "Greedy path cover", list("abdfceg"), [("b", "c", 1), ("c", "g", 2)], 3, GREEN,
-        "optimal, confirmed by brute force")
+    row(470, "Greedy path cover", list("abgcfde"), [("b", "c", 1), ("c", "e", 2)], 3, GREEN,
+        "optimal by brute force, as in the paper")
     s.save("offset_assignment.svg")
 
 

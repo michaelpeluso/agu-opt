@@ -1,0 +1,19 @@
+agu-opt on Embench-IoT (commit 09c2ed8), 23 C files, clang 17.0.6 -O0
+G = 0 (every variable in memory), R = 1, one address register
+Functions with fewer than 3 variables in memory are left out: every layout of them costs 0.
+
+  AGU_CFLAGS="-I benchmarks/embench-iot/support -DGLOBAL_SCALE_FACTOR=1 -w" \
+      bench/real_programs.sh build/agu-opt benchmarks/embench-iot/src/*/*.c
+
+functions with 3+ variables in memory: 182
+  greedy vs first use, all:  2269 vs 3296  (31.2% lower), greedy worse in 3
+solved exactly (<= 11 variables): 161
+  first use 1175, greedy 707, optimal 664
+  greedy above optimal 6.5%, greedy exactly optimal 122/161
+
+Functions where greedy is worse than first use (first use / greedy / optimal):
+  codebook                         3 / 4 / 2
+  sglib_rbtree_delete_if_member    2 / 3 / 2
+  BlockSwap                        5 / 6 / 5
+
+Wall time for all 23 files, clang included: 14 s

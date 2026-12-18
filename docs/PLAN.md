@@ -204,12 +204,12 @@ src/
     irc_coalesce.{h,cpp}     George-Appel IRC
     mwpc.{h,cpp}             Liao greedy path cover
     soa_tsp.{h,cpp}          Jünger-Mallach transformation + Lin-Kernighan  [not yet started]
-  ir/             .ll parse → three-address IR, blocks, CFG, liveness, webs  [not yet started]
+  ir/             .ll + three-address readers, blocks, CFG, liveness, webs   [done]
   model/          machine model M(G,A,R) + cost evaluator                    [done]
-  pipeline/       stage driver                                               [not yet started]
-tools/            agu-opt CLI entry point                                    [not yet started]
+  pipeline/       stage driver                                               [done]
+tools/            agu-opt CLI entry point                                    [done]
 harness/          Python: benchmark runs, parameter sweep, reporting         [not yet started]
-tests/            hand-checked cases taken from the papers                   [done for algorithms/ and model/]
+tests/            hand-checked cases from the papers and the course          [done]
 benchmarks/       DSPstone kernel C sources
 papers/           reference PDFs, indexed by stage — see papers/README.md
 docs/             this plan
