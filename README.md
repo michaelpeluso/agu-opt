@@ -59,6 +59,49 @@ ctest --test-dir build
 
 The order of work is in [docs/PLAN.md](docs/PLAN.md) §6.
 
+## How the algorithms work
+
+Each figure walks through a small example from the source paper or the unit
+tests. Every value shown was produced by running the code in `src/`.
+
+### Offset assignment: greedy path cover (Liao et al.)
+
+Variables that are accessed back to back should sit next to each other in
+memory, so the address register can reach the next one for free. The access
+graph counts how often each pair is adjacent in the access sequence. The greedy
+algorithm accepts edges heaviest first, skipping any that would give a variable
+a third neighbor or close a cycle. The accepted paths become the memory layout.
+Example from Jünger & Mallach, Fig. 1:
+
+![Offset assignment example](docs/figures/offset_assignment.svg)
+
+### Register allocation: optimistic coloring (Briggs, Cooper & Torczon)
+
+Nodes are live values, edges join values that are live at the same time, and
+colors are registers. Chaitin's allocator spills as soon as every remaining node
+has at least k neighbors. Briggs pushes such a node anyway and only spills it if
+no color is free when it is popped. On this 4-cycle with k = 2, that avoids the
+spill entirely:
+
+![Optimistic coloring example](docs/figures/optimistic_coloring.svg)
+
+### Coalescing: Briggs and George tests (George & Appel)
+
+Merging the two ends of a copy removes the copy, but a merged node with too many
+high-degree neighbors can force a spill. Both tests prove a merge safe without coloring
+the graph. Briggs's test refuses this one. George's test accepts it, because node
+1 already interferes with everything node 0 does:
+
+![Coalescing example](docs/figures/coalescing.svg)
+
+### Expression ordering: Sethi-Ullman labeling
+
+Each node's label is the number of registers its subtree needs. For a commutative
+operator, moving a lone leaf to the right lets it be used straight from memory
+(Sethi & Ullman, Algorithm 2):
+
+![Sethi-Ullman example](docs/figures/sethi_ullman.svg)
+
 ## Results
 
 Measured by `./build/bench` with a fixed seed, so every run gives the same
@@ -88,3 +131,14 @@ instances. Timings vary between runs; costs do not.
 - Briggs coloring: 6,000 interference graphs, no two neighbors share a register.
 - Conservative coalescing: 2,000 colorable graphs, all still colorable after merging.
 - Sethi-Ullman: 10,000 expression trees, each reaches the lowest possible label.
+
+## AI disclosure
+
+I wrote the algorithm implementations in `src/` and their unit tests in `tests/`
+myself, for Georgia Tech's CS 6291 Embedded Software Optimization course
+(Spring 2026). I used Claude (Anthropic) to review them. It found one bug: the
+3-line fix to `flip_commutative` in `sethi_ullman.cpp` and the matching test
+changes are Claude's, following Sethi & Ullman's Algorithm 2. Claude also wrote
+the benchmark program in `bench/`, the figures in `docs/figures/`, and parts of
+this README. Commits that include AI-written work carry a `Co-Authored-By: Claude`
+line.
