@@ -9,9 +9,9 @@
 //   Algorithm (three phases):
 //   LABEL   Bottom-up: leaf-as-left-child = 1, leaf-as-right-child = 0,
 //           interior = max(l, r), or l + 1 when l == r.
-//   FLIP    For every commutative node where right_label > left_label,
-//           swap children so the heavier subtree evaluates first.
-//   (Optional) Re-label after flips.
+//   FLIP    For every commutative node where right_label > left_label, or
+//           where only the left child is a leaf, swap the children.
+//   Re-label after flips to read the reduced register count.
 //
 //   The arena is a flat vector<Node> (Node = uint64_t). Callers build it
 //   with make_inner / make_leaf_reg / make_leaf_imm, then call su_label()
@@ -121,7 +121,11 @@ int su_label(int root_idx, bool is_left, std::vector<Node> &arena);
 //      labels 2, already su_label()'d
 // out : 1
 //      root's left/right indices are swapped so the heavier (label 2)
-//      subtree evaluates first; a tie (equal labels) does not swap
+//      subtree evaluates first
+//
+// A tie swaps only when the left child is a leaf and the right is not: the
+// leaf's label drops from 1 to 0 on the right (Sethi & Ullman, Algorithm 2).
+// Labels are stale after a swap, so re-run su_label() to read the new count.
 int flip_commutative(int root_idx, std::vector<Node> &arena);
 
 // ── Generic tree-builder ─────────────────────────────────────────────────────

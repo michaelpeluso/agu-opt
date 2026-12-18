@@ -1,13 +1,13 @@
 # agu-opt
 
 An optimization pipeline for embedded processors whose address generation unit
-can only step by a bounded amount (±R), where the cost of a non-adjacent memory
-access is **proportional to layout distance** rather than a flat one
-instruction.
+can step for free by a bounded amount (±R). Any larger jump costs **one explicit
+instruction, regardless of distance**.
 
-Under that cost model, offset assignment for a single address register is
-equivalent to **Minimum Linear Arrangement**, not the Maximum Weight Path Cover
-formulation the classical literature is built on. See [docs/PLAN.md](docs/PLAN.md).
+Under that cost model with R = 1, offset assignment for a single address register
+is **Maximum Weight Path Cover** (Liao et al. 1996). This project implements the
+published algorithms by hand and checks them against exact solutions. It is in
+progress and does not claim new results. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Pipeline
 
@@ -16,10 +16,10 @@ C ──clang -emit-llvm──► .ll ──► 3-address IR ──► CFG / liv
                                                       │
    algebraic reorder ──► coalescing ──► register allocation
                                                       │
-              access graph ──► layout (MWPC | MinLA) ──► AGU cost
+              access graph ──► layout (MWPC | TSP) ──► AGU cost
 ```
 
-Every stage after the front end is implemented here, so every measured effect
+Every stage after the front end will be implemented here, so every measured effect
 is attributable to a named algorithm.
 
 ## Layout
@@ -44,11 +44,17 @@ No LLVM link dependency — clang is invoked as an external process to emit
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build
+./build/bench    # measurements on synthetic inputs, about three minutes
 ```
 
 ## Status
 
-`src/algorithms/` builds. The model, IR, and pipeline layers are being brought
-up in the order given by [docs/PLAN.md](docs/PLAN.md) §7 — the machine model and
-arrangement solvers first, since they carry the project's central claim and can
-be validated on hand-written access graphs before any IR exists.
+| Layer | State |
+| ----- | ----- |
+| `src/algorithms/`: Sethi-Ullman, Briggs coloring, conservative coalescing, greedy path cover | Done, unit tested |
+| `src/model/`: AGU cost model and brute-force optimal solver | Done, unit tested |
+| `src/algorithms/soa_tsp`: TSP-based offset assignment | Planned |
+| `src/ir/`: `.ll` parser, CFG, liveness | Planned |
+| `src/pipeline/`, `agu-opt` CLI, `harness/` | Planned |
+
+The order of work is in [docs/PLAN.md](docs/PLAN.md) §6.

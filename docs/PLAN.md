@@ -205,11 +205,11 @@ src/
     mwpc.{h,cpp}             Liao greedy path cover
     soa_tsp.{h,cpp}          Jünger-Mallach transformation + Lin-Kernighan  [not yet started]
   ir/             .ll parse → three-address IR, blocks, CFG, liveness, webs  [not yet started]
-  model/          machine model M(G,A,R) + cost evaluator                    [not yet started]
+  model/          machine model M(G,A,R) + cost evaluator                    [done]
   pipeline/       stage driver                                               [not yet started]
 tools/            agu-opt CLI entry point                                    [not yet started]
 harness/          Python: benchmark runs, parameter sweep, reporting         [not yet started]
-tests/            hand-checked cases taken from the papers                   [not yet started]
+tests/            hand-checked cases taken from the papers                   [done for algorithms/ and model/]
 benchmarks/       DSPstone kernel C sources
 papers/           reference PDFs, indexed by stage — see papers/README.md
 docs/             this plan
@@ -221,7 +221,7 @@ results/          measurement output (not tracked)
 `src/model/`. It stays a library of paper algorithms exercisable on
 hand-built graphs, independent of where the IR came from.
 
-`CMakeLists.txt` declares the `ir`/`model`/`pipeline`/`agu-opt`/`unit_tests`
+`CMakeLists.txt` declares the `ir`/`pipeline`/`agu-opt`
 targets commented out, each keyed to the source files that will populate it —
 uncomment as each is built, per the roadmap below.
 
@@ -237,8 +237,8 @@ involved**. Validation uses three self-contained tiers:
 
 1. **Brute-force oracle.** A layout is a permutation of `n` variables
    (reversal is equivalent, so `n!/2` distinct layouts). Exhaustive search
-   gives _provably_ optimal cost for `n ≤ 10–11` — well under a second to
-   enumerate — covering most individual basic blocks and small DSP kernels
+   gives _provably_ optimal cost for `n ≤ 10–11` — 0.15–0.25 s at `n = 10`, 1.7–2.5 s
+   at `n = 11` — covering most individual basic blocks and small DSP kernels
    outright. Primary correctness check; needs no external data. Kept as
    brute force deliberately rather than replaced by a faster exact method
    (e.g. Held-Karp DP) — see the deliverable below for why.
@@ -260,8 +260,8 @@ example(s) and a handful of DSPstone blocks near the `n=10–11` ceiling, report
 `n`, brute-force time, greedy/heuristic time, and the optimality gap between
 them. This does double duty: it's the validation evidence for Phase 1, and it's
 a concrete, legible demonstration of _why_ the field needed heuristics at all
-— the combinatorial blow-up from `n=10` (sub-second) to `n=13` (effectively
-never) next to a heuristic solving the same instance in microseconds. For the
+— the combinatorial blow-up from `n=10` (0.2 s) to `n=12` (about 20 s, and
+another 13× per added variable) next to a heuristic solving the same instance in microseconds. For the
 small worked examples specifically (Zhuang Fig. 1, Jünger-Mallach Fig. 1),
 brute force is also the more honest choice, not just the simpler one — a
 reader can verify "provably optimal" by the argument "every layout was tried,"

@@ -35,7 +35,10 @@ int flip_commutative(int idx, std::vector<Node> &arena)
     int count = flip_commutative(li, arena) + flip_commutative(ri, arena);
 
     n = arena[idx];  // re-read: the recursive calls above may have modified it
-    if (nd_flag(n) && nd_reg(arena[ri]) > nd_reg(arena[li]))
+    const bool heavier_right = nd_reg(arena[ri]) > nd_reg(arena[li]);
+    const bool lone_left_leaf = nd_is_leaf(arena[li]) && !nd_is_leaf(arena[ri]);  // a right leaf needs no register
+
+    if (nd_flag(n) && (heavier_right || lone_left_leaf))
     {
         arena[idx] = nd_set_right(nd_set_left(n, ri), li);
         ++count;

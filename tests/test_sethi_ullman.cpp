@@ -120,8 +120,7 @@ TEST(sethi_ullman, flip_moves_the_heavier_subtree_left)
 {
     // root = leaf + ((a + b) + (c + d)). The balanced right subtree labels 2
     // against the left leaf's 1, so a commutative root must swap to evaluate
-    // the heavier side first. Note the right subtree has to be genuinely
-    // heavier: a mere (a + b) also labels 1 and correctly does not trigger.
+    // the heavier side first.
     std::vector<su::Node> arena;
 
     const int a  = (int)arena.size(); arena.push_back(su::make_leaf_reg(0));
@@ -149,10 +148,10 @@ TEST(sethi_ullman, flip_moves_the_heavier_subtree_left)
     CHECK_EQ(su::nd_right(arena[root]), leaf);
 }
 
-TEST(sethi_ullman, flip_does_not_fire_on_equal_labels) 
+TEST(sethi_ullman, flip_moves_a_lone_left_leaf_right_on_a_tie) 
 {
-    // root = leaf + (a + b). Both sides label 1, so the strict `>` test must
-    // not swap -- reordering here would cost a move and buy nothing.
+    // root = leaf + (a + b). Both sides label 1, so the root needs 2. On the
+    // right the leaf labels 0 and the root needs 1 (the paper's Algorithm 2).
     std::vector<su::Node> arena;
 
     const int a  = (int)arena.size(); arena.push_back(su::make_leaf_reg(0));
@@ -165,6 +164,19 @@ TEST(sethi_ullman, flip_does_not_fire_on_equal_labels)
 
     su::su_label(root, true, arena);
     CHECK_EQ(su::nd_reg(arena[ab]), su::nd_reg(arena[leaf]));  // tied
+    CHECK_EQ(su::nd_reg(arena[root]), 2);
+
+    CHECK_EQ(su::flip_commutative(root, arena), 1);
+    CHECK_EQ(su::su_label(root, true, arena), 1);  // one register saved
+}
+
+TEST(sethi_ullman, flip_leaves_two_leaves_alone) 
+{
+    // (a + b): swapping two leaves cannot lower the label.
+    std::vector<su::Node> arena;
+    const int root = make_binary(arena, true);
+
+    su::su_label(root, true, arena);
     CHECK_EQ(su::flip_commutative(root, arena), 0);
 }
 

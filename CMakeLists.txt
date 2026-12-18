@@ -78,3 +78,10 @@ add_executable(unit_tests
 target_link_libraries(unit_tests PRIVATE algorithms model)
 target_include_directories(unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
 add_test(NAME unit_tests COMMAND unit_tests)
+
+# ---------------------------------------------------------------------------
+# bench — algorithms vs exact answers on synthetic inputs, fixed seed. Not a
+# ctest: a full run takes about three minutes.
+# ---------------------------------------------------------------------------
+add_executable(bench bench/bench.cpp)
+target_link_libraries(bench PRIVATE algorithms model)
