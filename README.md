@@ -64,14 +64,52 @@ The order of work is in [docs/PLAN.md](docs/PLAN.md) §6.
 Each figure walks through a small example from the source paper or the unit
 tests. Every value shown was produced by running the code in `src/`.
 
-### Offset assignment: greedy path cover (Liao et al.)
+### Offset assignment, start to finish (Liao et al.)
 
-Variables that are accessed back to back should sit next to each other in
-memory, so the address register can reach the next one for free. The access
-graph counts how often each pair is adjacent in the access sequence. The greedy
-algorithm accepts edges heaviest first, skipping any that would give a variable
-a third neighbor or close a cycle. The accepted paths become the memory layout.
-Example from Jünger & Mallach, Fig. 1:
+The example is Jünger & Mallach, Fig. 1. Steps 1 and 2 need the IR front end,
+which is not built yet, so they are worked by hand. Steps 3 to 6 are printed by
+the code.
+
+```
+C source
+  c = a + b;
+  f = g - c;
+  c = c - e;
+  d = c * f;
+
+1. Basic blocks                            planned: src/ir/ leader rules
+   No branches, so the whole fragment is one block, B0.
+
+2. Access sequence, per line               planned: loads and stores from clang -O0
+   c = a + b;   load a, load b, store c    a b c
+   f = g - c;   load g, load c, store f    g c f
+   c = c - e;   load c, load e, store c    c e c
+   d = c * f;   load c, load f, store d    c f d
+   B0:  a b c g c f c e c c f d
+
+3. Access graph                            mwpc::build_access_graph
+   Weight = how often two variables are accessed back to back.
+   c-f 3   c-e 2   c-g 2   a-b 1   b-c 1   d-f 1      (c c needs no move)
+
+4. Greedy path cover                       mwpc::solve
+   Heaviest edge first. Skip an edge that gives a variable a third
+   neighbor or closes a cycle.
+   c-f 3   take
+   c-e 2   take
+   c-g 2   skip, c already has 2 neighbors
+   b-c 1   skip, c already has 2 neighbors
+   d-f 1   take
+   a-b 1   take
+   paths a-b, d-f-c-e, g    ->    layout  a b d f c e g
+
+5. Cost, one address register, R = 1       agu::soa_cost
+   Neighbors in memory are free. Every other pair pays its weight.
+   first use   a b c g f e d    pays c-f 3, c-e 2, d-f 1   =  6
+   greedy      a b d f c e g    pays c-g 2, b-c 1          =  3
+
+6. Check                                   agu::brute_force_optimal_soa
+   All 7!/2 = 2520 layouts tried. The best costs 3, so greedy is optimal here.
+```
 
 ![Offset assignment example](docs/figures/offset_assignment.svg)
 
@@ -80,8 +118,8 @@ Example from Jünger & Mallach, Fig. 1:
 Nodes are live values, edges join values that are live at the same time, and
 colors are registers. Chaitin's allocator spills as soon as every remaining node
 has at least k neighbors. Briggs pushes such a node anyway and only spills it if
-no color is free when it is popped. On this 4-cycle with k = 2, that avoids the
-spill entirely:
+no color is free when it is popped. In this graph with k = 3, the node Chaitin
+would spill still gets a register:
 
 ![Optimistic coloring example](docs/figures/optimistic_coloring.svg)
 
@@ -134,11 +172,9 @@ instances. Timings vary between runs; costs do not.
 
 ## AI disclosure
 
-I wrote the algorithm implementations in `src/` and their unit tests in `tests/`
-myself, for Georgia Tech's CS 6291 Embedded Software Optimization course
-(Spring 2026). I used Claude (Anthropic) to review them. It found one bug: the
-3-line fix to `flip_commutative` in `sethi_ullman.cpp` and the matching test
-changes are Claude's, following Sethi & Ullman's Algorithm 2. Claude also wrote
-the benchmark program in `bench/`, the figures in `docs/figures/`, and parts of
-this README. Commits that include AI-written work carry a `Co-Authored-By: Claude`
-line.
+I wrote these algorithms for Georgia Tech's CS 6291 Embedded Software
+Optimization course (Spring 2026), first in Python, then ported them to C++17
+myself with help from an AI tool. 
+Claude also wrote the benchmark program in `bench/`, the figures in
+`docs/figures/`, and parts of this README. Commits that include Claude's work
+carry a `Co-Authored-By: Claude` line.

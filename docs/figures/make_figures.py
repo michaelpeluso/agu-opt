@@ -127,50 +127,55 @@ def offset_assignment():
 
 # ---------------------------------------------------------------- optimistic coloring
 def optimistic_coloring():
-    s = Svg(780, 300)
-    diamond = {0: (0, -55), 1: (-55, 0), 2: (55, 0), 3: (0, 55)}
-    edges = [(0, 1), (1, 3), (3, 2), (2, 0)]
+    # Graph, push order and colors printed by cb::simplify_and_push / select_and_assign, k = 3.
+    s = Svg(780, 352)
+    BLUE = "#3B7DD8"
+    pos = {1: (-55, -65), 2: (25, -65), 5: (-55, 55), 6: (25, 55), 4: (100, -5), 0: (-15, 125), 3: (-100, 125)}
+    edges = [(0, 3), (0, 5), (0, 6), (1, 4), (1, 5), (1, 6), (2, 4), (2, 5), (2, 6), (4, 5), (4, 6)]
 
-    def graph(cx, cy, colors=None):
+    def graph(cx, cy, colors=None, ring=None):
         for u, v in edges:
-            (x1, y1), (x2, y2) = diamond[u], diamond[v]
-            s.line(cx + x1, cy + y1, cx + x2, cy + y2, stroke=INK, sw=1.5)
-        for n, (x, y) in diamond.items():
+            (x1, y1), (x2, y2) = pos[u], pos[v]
+            s.line(cx + x1, cy + y1, cx + x2, cy + y2, stroke=INK, sw=1.3)
+        for n, (x, y) in pos.items():
             if colors:
-                c = colors[n]
-                s.node(cx + x, cy + y, str(n), fill=c, stroke=c, color="#fff")
+                s.node(cx + x, cy + y, str(n), fill=colors[n], stroke=colors[n], color="#fff")
             else:
-                s.node(cx + x, cy + y, str(n))
+                s.node(cx + x, cy + y, str(n), stroke=ORANGE if n == ring else INK)
 
-    s.rect(16, 16, 240, 268)
-    s.text(30, 40, "1. Interference graph, k = 2", weight=700)
-    graph(136, 140)
-    s.text(30, 238, "Every node has 2 neighbors, so none", size=11, fill=MUTED)
-    s.text(30, 254, "can be set aside safely. Chaitin's", size=11, fill=MUTED)
-    s.text(30, 270, "allocator spills one here.", size=11, fill=MUTED)
+    s.rect(16, 16, 250, 320)
+    s.text(30, 40, "1. Interference graph, k = 3", weight=700)
+    graph(148, 135, ring=4)
+    s.text(30, 298, "3 has 1 neighbor, then 0 has 2, so both", size=11, fill=MUTED)
+    s.text(30, 314, "simplify. Every node left after that", size=11, fill=MUTED)
+    s.text(30, 330, "has at least 3 neighbors.", size=11, fill=MUTED)
 
-    s.rect(270, 16, 240, 268)
-    s.text(284, 40, "2. Simplify: push anyway", weight=700)
-    stack = [(3, False), (2, False), (1, False), (0, True)]  # top to bottom, from simplify_and_push
-    for i, (n, cand) in enumerate(stack):
-        y = 62 + i * 36
-        s.rect(296, y, 140, 30, fill="#fff", stroke=ORANGE if cand else LINE, rx=4, sw=2 if cand else 1)
-        s.text(366, y + 20, f"{n}" + ("  spill candidate" if cand else ""), size=12 if cand else 13,
-               anchor="middle", weight=600, fill=ORANGE if cand else INK)
-    s.text(446, 82, "top", size=11, fill=MUTED)
-    s.text(446, 190, "pushed first", size=11, fill=MUTED)
-    s.text(284, 238, "Briggs pushes 0 optimistically. Its", size=11, fill=MUTED)
-    s.text(284, 254, "neighbors drop to 1 neighbor each,", size=11, fill=MUTED)
-    s.text(284, 270, "so the rest simplify normally.", size=11, fill=MUTED)
+    s.rect(280, 16, 230, 320)
+    s.text(294, 40, "2. Simplify: push order", weight=700)
+    stack = [(6, ""), (5, ""), (2, ""), (1, ""), (4, "stuck: pushed anyway"), (0, ""), (3, "")]  # top to bottom
+    for i, (n, note) in enumerate(stack):
+        y = 56 + i * 32
+        cand = bool(note)
+        s.rect(296, y, 56, 26, fill="#fff", stroke=ORANGE if cand else LINE, rx=4, sw=2 if cand else 1)
+        s.text(324, y + 18, str(n), anchor="middle", weight=600, fill=ORANGE if cand else INK)
+        if note:
+            s.text(362, y + 18, note, size=11, fill=ORANGE, weight=600)
+    s.text(362, 74, "top, popped first", size=11, fill=MUTED)
+    s.text(362, 266, "pushed first", size=11, fill=MUTED)
+    s.text(294, 298, "Chaitin's allocator would spill 4.", size=11, fill=MUTED)
+    s.text(294, 314, "Removing 4 leaves 1, 2, 5, 6 with 2", size=11, fill=MUTED)
+    s.text(294, 330, "neighbors each, so they simplify.", size=11, fill=MUTED)
 
-    s.rect(524, 16, 240, 268)
+    s.rect(524, 16, 240, 320)
     s.text(538, 40, "3. Select: pop and color", weight=700)
-    graph(644, 140, {0: PURPLE, 3: PURPLE, 1: TEAL, 2: TEAL})  # colors from select_and_assign: 0 1 1 0
-    s.add(f'<circle cx="548" cy="230" r="6" fill="{PURPLE}"/>')
-    s.text(560, 234, "register 0", size=11, fill=MUTED)
-    s.add(f'<circle cx="640" cy="230" r="6" fill="{TEAL}"/>')
-    s.text(652, 234, "register 1", size=11, fill=MUTED)
-    s.text(538, 262, "0 spills", size=16, fill=GREEN, weight=700)
+    reg = {0: PURPLE, 1: TEAL, 2: BLUE}
+    colors = {0: 1, 1: 1, 2: 1, 3: 0, 4: 2, 5: 0, 6: 0}  # select_and_assign: 1 1 1 0 2 0 0
+    graph(641, 135, {n: reg[c] for n, c in colors.items()})
+    for i, (c, name) in enumerate([(PURPLE, "r0"), (TEAL, "r1"), (BLUE, "r2")]):
+        s.add(f'<circle cx="{544 + 46 * i}" cy="290" r="6" fill="{c}"/>')
+        s.text(554 + 46 * i, 294, name, size=11, fill=MUTED)
+    s.text(538, 314, "4's neighbors use only 2 registers,", size=11, fill=MUTED)
+    s.text(538, 330, "so it gets the third. 0 spills.", size=11, fill=GREEN, weight=700)
     s.save("optimistic_coloring.svg")
 
 
