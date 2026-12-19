@@ -61,70 +61,6 @@ def weight_label(s, x, y, w, color):
     s.text(x, y + 3, str(w), size=12, fill=color, anchor="middle", weight=700)
 
 
-# ---------------------------------------------------------------- offset assignment
-def offset_assignment():
-    s = Svg(780, 540)
-
-    # 1. code and access sequence (Junger & Mallach Fig. 1)
-    s.rect(16, 16, 230, 220)
-    s.text(30, 40, "1. Code to access sequence", weight=700)
-    for i, ln in enumerate(["add,  c, a, b,", "sub,  f, g, c,", "sub,  c, c, e,", "mult, d, c, f,"]):
-        s.text(44, 72 + 22 * i, ln, size=14, family=MONO)
-    s.arrow(131, 160, 131, 182)
-    s.text(131, 210, "a b c g c f c e c c f d", size=14, anchor="middle", family=MONO, weight=600)
-    s.text(131, 228, "sources read, then result written", size=11, fill=MUTED, anchor="middle")
-
-    # 2. access graph and greedy cover. Edge weights from mwpc::build_access_graph.
-    s.rect(262, 16, 502, 220)
-    s.text(276, 40, "2. Access graph and greedy path cover", weight=700)
-    pos = {"a": (310, 95), "b": (395, 95), "c": (500, 160), "g": (420, 192),
-           "e": (580, 192), "f": (600, 95), "d": (700, 95)}
-    covered = [("a", "b", 1), ("c", "f", 3), ("c", "g", 2), ("d", "f", 1)]
-    rejected = [("b", "c", 1), ("c", "e", 2)]
-    for u, v, w in rejected:
-        (x1, y1), (x2, y2) = pos[u], pos[v]
-        s.line(x1, y1, x2, y2, stroke=LINE, sw=1.5, dash="5 4")
-        weight_label(s, (x1 + x2) / 2, (y1 + y2) / 2, w, MUTED)
-    for u, v, w in covered:
-        (x1, y1), (x2, y2) = pos[u], pos[v]
-        s.line(x1, y1, x2, y2, stroke=TEAL, sw=4)
-        weight_label(s, (x1 + x2) / 2, (y1 + y2) / 2, w, TEAL)
-    for n, (x, y) in pos.items():
-        s.node(x, y, n)
-    s.line(276, 62, 296, 62, stroke=TEAL, sw=4)
-    s.text(302, 66, "accepted, heaviest first", size=11, fill=MUTED)
-    s.line(456, 62, 476, 62, stroke=LINE, sw=1.5, dash="5 4")
-    s.text(482, 66, "rejected: c already has two neighbors", size=11, fill=MUTED)
-    s.text(276, 228, "Edge weight = how often two variables are accessed back to back.", size=11, fill=MUTED)
-
-    # 3. layouts and their cost
-    s.rect(16, 252, 748, 272)
-    s.text(30, 276, "3. Memory layout and cost (R = 1)", weight=700)
-    s.text(30, 294, "Moving to a neighboring slot is free. Any other jump costs one instruction each time it happens.",
-           size=11, fill=MUTED)
-
-    def row(y, title, layout, paid, cost, color, note):
-        x0, cw = 200, 50
-        s.text(30, y + 26, title, size=13, weight=600)
-        s.text(30, y + 44, note, size=11, fill=MUTED)
-        for i, v in enumerate(layout):
-            s.rect(x0 + i * cw, y + 8, cw - 6, 30, fill="#fff", stroke=LINE, rx=4)
-            s.text(x0 + i * cw + (cw - 6) / 2, y + 28, v, size=14, anchor="middle", weight=600, family=MONO)
-        for u, v, w in paid:
-            i, j = sorted((layout.index(u), layout.index(v)))
-            xa, xb = x0 + i * cw + 22, x0 + j * cw + 22
-            h = 6 + 18 * (j - i)
-            s.path(f"M{xa},{y + 6} C{xa},{y + 6 - h} {xb},{y + 6 - h} {xb},{y + 6}", stroke=ORANGE, sw=2)
-            weight_label(s, (xa + xb) / 2, y + 6 - h * 0.75, w, ORANGE)
-        s.text(570, y + 28, f"cost {cost}", size=16, fill=color, weight=700)
-
-    row(370, "Order of first use", list("abcgfed"), [("c", "e", 2), ("c", "f", 3), ("d", "f", 1)], 6, ORANGE,
-        "the unoptimized baseline")
-    row(470, "Greedy path cover", list("abgcfde"), [("b", "c", 1), ("c", "e", 2)], 3, GREEN,
-        "optimal by brute force, as in the paper")
-    s.save("offset_assignment.svg")
-
-
 # ---------------------------------------------------------------- optimistic coloring
 def optimistic_coloring():
     # Graph, push order and colors printed by cb::simplify_and_push / select_and_assign, k = 3.
@@ -177,95 +113,6 @@ def optimistic_coloring():
     s.text(538, 314, "4's neighbors use only 2 registers,", size=11, fill=MUTED)
     s.text(538, 330, "so it gets the third. 0 spills.", size=11, fill=GREEN, weight=700)
     s.save("optimistic_coloring.svg")
-
-
-# ---------------------------------------------------------------- sethi-ullman
-def sethi_ullman():
-    s = Svg(780, 290)
-
-    def tree(ox, title, left_leaf_first, root_label, note, color):
-        s.rect(ox, 16, 280, 258)
-        s.text(ox + 14, 40, title, weight=700)
-        rx, ry = ox + 140, 80
-        sub = (ox + 78, 150) if not left_leaf_first else (ox + 202, 150)
-        leaf = (ox + 78, 150) if left_leaf_first else (ox + 202, 150)
-        a, b = (sub[0] - 40, 215), (sub[0] + 40, 215)
-        for (x, y) in (sub, leaf):
-            s.line(rx, ry, x, y, stroke=INK)
-        for (x, y) in (a, b):
-            s.line(sub[0], sub[1], x, y, stroke=INK)
-        s.node(rx, ry, "+", r=17, size=16)
-        s.node(*sub, "+", r=17, size=16)
-        s.node(*leaf, "x", r=16, size=14)
-        s.node(*a, "a", r=16, size=14)
-        s.node(*b, "b", r=16, size=14)
-        s.badge(rx + 22, ry - 15, str(root_label), color)
-        s.badge(sub[0] + 22, sub[1] - 15, "1", PURPLE)
-        s.badge(leaf[0] + 21, leaf[1] - 15, "1" if left_leaf_first else "0", ORANGE)
-        s.badge(a[0] + 21, a[1] - 15, "1", PURPLE)
-        s.badge(b[0] + 21, b[1] - 15, "0", PURPLE)
-        s.text(ox + 14, 262, note, size=12, fill=color, weight=700)
-
-    tree(16, "x + (a + b)", True, 2, "root label 2: needs 2 registers", ORANGE)
-    s.arrow(306, 145, 340, 145, sw=2)
-    s.text(323, 132, "flip", size=11, fill=MUTED, anchor="middle")
-    tree(350, "(a + b) + x", False, 1, "root label 1: needs 1 register", GREEN)
-    s.rect(644, 16, 120, 258)
-    for i, ln in enumerate(["Label = registers", "the subtree needs.", "", "A right-hand leaf", "is used straight", "from memory, so", "it labels 0."]):
-        s.text(704, 90 + 16 * i, ln, size=11, fill=MUTED, anchor="middle")
-    s.save("sethi_ullman.svg")
-
-
-# ---------------------------------------------------------------- coalescing
-def coalescing():
-    s = Svg(780, 300)
-    # 0 and 1 joined by a copy; each touches 2, 3, 4; each of those touches 5. k = 2.
-    mid = [(0, -60), (0, 0), (0, 60)]
-
-    def before(cx, cy):
-        p0, p1, p5 = (cx - 85, cy), (cx + 85, cy), (cx, cy + 110)
-        for i, (dx, dy) in enumerate(mid):
-            m = (cx + dx, cy + dy)
-            s.line(*p0, *m, stroke=INK)
-            s.line(*p1, *m, stroke=INK)
-        s.path(f"M{p0[0]},{p0[1] - 16} C{p0[0] + 20},{cy - 110} {p1[0] - 20},{cy - 110} {p1[0]},{p1[1] - 16}",
-               stroke=PURPLE, sw=2, dash="6 4")
-        for i, (dx, dy) in enumerate(mid):
-            s.node(cx + dx, cy + dy, str(2 + i), r=14)
-        s.node(*p0, "0", fill=PURPLE, stroke=PURPLE, color="#fff")
-        s.node(*p1, "1", fill=PURPLE, stroke=PURPLE, color="#fff")
-        return p5
-
-    s.rect(16, 16, 250, 268)
-    s.text(30, 40, "1. Copy between 0 and 1, k = 2", weight=700)
-    before(141, 150)
-    s.line(30, 240, 52, 240, stroke=PURPLE, sw=2, dash="6 4")
-    s.text(58, 244, "copy instruction  0 = 1", size=11, fill=PURPLE, weight=600)
-    s.text(30, 266, "Nodes 2, 3, 4 each also interfere with 5.", size=11, fill=MUTED)
-
-    s.rect(280, 16, 220, 268)
-    s.text(294, 40, "2. Is merging safe?", weight=700)
-    s.text(294, 74, "Briggs's test", size=13, weight=600)
-    s.text(294, 94, "Merged node would have 3", size=11, fill=MUTED)
-    s.text(294, 110, "neighbors with degree ≥ k.", size=11, fill=MUTED)
-    s.text(294, 132, "3 ≥ k: refuse", size=13, fill=ORANGE, weight=700)
-    s.text(294, 174, "George's test", size=13, weight=600)
-    s.text(294, 194, "Every neighbor of 0 with degree", size=11, fill=MUTED)
-    s.text(294, 210, "≥ k already interferes with 1.", size=11, fill=MUTED)
-    s.text(294, 232, "No new conflicts: merge", size=13, fill=GREEN, weight=700)
-
-    s.rect(514, 16, 250, 268)
-    s.text(528, 40, "3. After merging", weight=700)
-    cx, cy = 639, 150
-    m0 = (cx - 70, cy)
-    for i, (dx, dy) in enumerate(mid):
-        s.line(*m0, cx + 40 + dx, cy + dy, stroke=INK)
-    for i, (dx, dy) in enumerate(mid):
-        s.node(cx + 40 + dx, cy + dy, str(2 + i), r=14)
-    s.node(*m0, "0+1", fill=PURPLE, stroke=PURPLE, color="#fff", r=20, size=12)
-    s.text(528, 246, "One register serves both, and the", size=11, fill=MUTED)
-    s.text(528, 262, "copy instruction disappears.", size=11, fill=MUTED)
-    s.save("coalescing.svg")
 
 
 # ---------------------------------------------------------------- pipeline
@@ -755,10 +602,7 @@ def walk_address_code():
 
 
 pipeline()
-offset_assignment()
 optimistic_coloring()
-sethi_ullman()
-coalescing()
 walk_blocks()
 walk_cfg()
 walk_liveness()

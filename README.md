@@ -93,7 +93,7 @@ under WSL2; on Windows, build under WSL.
 ```bash
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-ctest --test-dir build    # runs build/unit_tests, 67 cases
+ctest --test-dir build    # runs build/unit_tests, 69 cases
 ./build/bench             # measurements on synthetic inputs, about three minutes
 ```
 
@@ -136,96 +136,131 @@ many coalescing removed (`-` when G = 0, since nothing is allocated). Without
 
 ## How the algorithms work
 
-Each figure walks through a small example from the source paper or the unit
-tests. Every value shown was produced by running the code in `src/`.
-
-### Offset assignment, start to finish (Liao et al.)
-
-The example is Jünger & Mallach, Fig. 1, in [examples/jm_fig1.ir](examples/jm_fig1.ir).
-Every step is printed by `agu-opt examples/jm_fig1.ir`.
+One small program goes through every stage:
+[examples/walkthrough.ir](examples/walkthrough.ir), run with three registers as
+`agu-opt -G 3 examples/walkthrough.ir`. Every value in the figures was produced
+by running the code in `src/`, and
+[tests/test_pipeline.cpp](tests/test_pipeline.cpp) checks them.
 
 ```
-Three-address code (course format)
-  add,  c, a, b,      c = a + b
-  sub,  f, g, c,      f = g - c
-  sub,  c, c, e,      c = c - e
-  mult, d, c, f,      d = c * f
-
-1. Basic blocks                            ir::basic_blocks
-   A leader starts each block: the first line, a label, or the line after
-   a branch. No branches here, so the whole fragment is one block, B1.
-
-2. Access sequence, per line               pipeline::run
-   Sources are read, then the result is written.
-   add,  c, a, b,    a b c
-   sub,  f, g, c,    g c f
-   sub,  c, c, e,    c e c
-   mult, d, c, f,    c f d
-   B1:  a b c g c f c e c c f d
-
-3. Access graph                            mwpc::build_access_graph
-   Weight = how often two variables are accessed back to back.
-   c-f 3   c-g 2   c-e 2   a-b 1   b-c 1   f-d 1      (c c needs no move)
-
-4. Greedy path cover                       mwpc::solve
-   Heaviest edge first. Among equal weights, the edge with less weight
-   around it goes first (Leupers & Marwedel). Skip an edge that gives a
-   variable a third neighbor or closes a cycle.
-   c-f 3   take
-   c-g 2   take
-   c-e 2   skip, c already has 2 neighbors
-   a-b 1   take
-   f-d 1   take
-   b-c 1   skip, c already has 2 neighbors
-   paths a-b, g-c-f-d, e    ->    layout  a b g c f d e
-
-5. Cost, one address register, R = 1       agu::soa_cost
-   Neighbors in memory are free. Every other pair pays its weight.
-   first use   a b c g f e d    pays c-f 3, c-e 2, f-d 1   =  6
-   greedy      a b g c f d e    pays c-e 2, b-c 1          =  3
-
-6. Check                                   agu::brute_force_optimal_soa
-   All 7!/2 = 2520 layouts tried. The best costs 3, so greedy is optimal
-   here. The greedy layout is the optimized layout printed in the paper.
+assign, a, 1,        a = 1
+assign, b, 2,        b = 2
+assign, c, 3,        c = 3
+assign, d, 4,        d = 4
+assign, i, 0,        i = 0
+Loop:
+mult, t, c, d,       t = c * d
+assign, u, t,        u = t          a copy
+add, p, b, a,        p = b + a
+mult, d, b, b,       d = b * b
+mult, b, u, p,       b = u * p
+add, i, i, 1,        i = i + 1
+brlt, i, 8, Loop,    if i < 8, go to Loop
+return, , ,
 ```
 
-The same function written in C ([examples/jm_fig1.c](examples/jm_fig1.c)) costs
-4 for every layout: clang -O0 adds stores that copy each parameter into memory,
-which changes the access sequence. Branching programs go through the same steps,
-with liveness, webs, and interference computed on the control-flow graph.
-[tests/test_ir.cpp](tests/test_ir.cpp) checks each of those stages on a small
+**1. Basic blocks.** A leader starts each block: the first line, a label, or
+the line after a branch. The loop body is B2.
+
+![Basic blocks](docs/figures/walk_01_blocks.svg)
+
+**2. Control-flow graph.** B2 jumps back to itself while i < 8 and falls through
+to B3 when the loop ends.
+
+![Control-flow graph](docs/figures/walk_02_cfg.svg)
+
+**3. Liveness.** The IN and OUT sets of each line are solved backward over the
+graph until nothing changes. Six variables are live at once, and there are only
+three registers.
+
+![Liveness](docs/figures/walk_03_liveness.svg)
+
+**4. Webs.** A web groups the definitions and uses of a variable that reach each
+other. Registers are assigned to webs, not to variable names.
+
+![Webs](docs/figures/walk_04_webs.svg)
+
+**5. Interference.** Two webs interfere when they appear in the same IN or OUT
+set, the course's rule, with no exception for copies. 25 of the 28 pairs
+interfere.
+
+![Interference](docs/figures/walk_05_interference.svg)
+
+**6. Coalescing (George & Appel).** Giving t1 and u1 one register deletes the
+copy on line 7, as long as the merge cannot force a spill. Briggs's test refuses
+it. George's test accepts it, because the merge adds no constraint u1 did not
+already have.
+
+![Coalescing](docs/figures/walk_06_coalescing.svg)
+
+**7. Register allocation (Briggs, Cooper & Torczon).** Every class now touches
+all six others, so none has fewer than three neighbors. Chaitin's allocator
+would spill right away. Briggs's pushes the node anyway and spills only if no
+color is free when it is popped. Here optimism rescues nothing: a, b, c and d
+spill, and they are the variables offset assignment lays out.
+
+![Register allocation](docs/figures/walk_07_allocation.svg)
+
+The pipeline skips one step, but it is shown here because it applies to the same code.
+
+**8. Sethi-Ullman ordering.** p is used only once, so `b = u * p` with `p = b + a`
+forms a single expression tree. With the leaf u on the left, both children of
+`*` need a register, so the tree needs two. Swapping the operands of the
+commutative `*` puts u on the right, where it can be read straight from memory,
+and the tree needs one (Sethi & Ullman, Algorithm 2).
+[tests/test_sethi_ullman.cpp](tests/test_sethi_ullman.cpp) checks this tree.
+[Pipeline](#pipeline) explains why `agu-opt` does not run it.
+
+![Sethi-Ullman ordering](docs/figures/walk_08_sethi_ullman.svg)
+
+**9. Access sequence.** Each line reads its memory operands left to right, then
+writes its result if that is in memory. Variables in registers need no address.
+
+![Access sequence](docs/figures/walk_09_sequence.svg)
+
+**10. Access graph.** An edge's weight counts how often its two variables are
+accessed one right after the other inside a block. Pairs that span two blocks are not
+counted.
+
+![Access graph](docs/figures/walk_10_access_graph.svg)
+
+**11. Greedy path cover (Liao et al.).** Edges are taken heaviest first, skipping
+any that would give a variable a third neighbor or close a cycle. a-b and b-d tie,
+and following Leupers & Marwedel, the one with less weight around it goes first.
+The resulting path is the memory layout.
+
+![Greedy path cover](docs/figures/walk_11_path_cover.svg)
+
+**12. Layout and cost.** With one address register and R = 1, moving the
+register to a neighbor is free, and every other pair of consecutive accesses
+costs one instruction. The first-use layout pays 3 and greedy pays 1, which
+brute force confirms is optimal.
+
+![Layout and cost](docs/figures/walk_12_layout_cost.svg)
+
+**13. Address code (in the style of Jünger & Mallach, Table 1).** Both layouts
+written as address code. Inside each block, ADAR and SBAR appear exactly as
+often as the cost says. The model misses one thing: the jump from the end of B2
+back to its start. Greedy leaves b two slots from c, so it needs one more ADAR
+there, while first use gets there for free. Greedy still wins, with 2
+adjustments in the code against 3, and 1 per loop iteration against 3.
+
+![Address code](docs/figures/walk_13_address_code.svg)
+
+The Jünger & Mallach Fig. 1 example that this section used to follow is still
+in [examples/jm_fig1.ir](examples/jm_fig1.ir).
+[tests/test_pipeline.cpp](tests/test_pipeline.cpp) checks that greedy finds the
+paper's optimized layout at cost 3, against 6 for first use.
+[tests/test_ir.cpp](tests/test_ir.cpp) checks each front-end stage on a second
 branching program worked out by hand.
 
-![Offset assignment example](docs/figures/offset_assignment.svg)
+### Optimistic coloring, a case where it helps (Briggs, Cooper & Torczon)
 
-### Register allocation: optimistic coloring (Briggs, Cooper & Torczon)
-
-Nodes are live values, edges join values that are live at the same time, and
-colors are registers. Chaitin's allocator spills as soon as every remaining node
-has at least k neighbors. Briggs pushes such a node anyway and only spills it if
-no color is free when it is popped. In this graph with k = 3, the node Chaitin
-would spill still gets a register:
+In the walkthrough every node pushed optimistically still spilled. In this
+graph with k = 3, the node Chaitin's allocator would spill still gets a
+register:
 
 ![Optimistic coloring example](docs/figures/optimistic_coloring.svg)
-
-### Coalescing: Briggs and George tests (George & Appel)
-
-Merging the two ends of a copy removes the copy, but a merged node with too many
-high-degree neighbors can force a spill. Both tests prove a merge safe without coloring
-the graph. Briggs's test refuses this one. George's test accepts it, because node
-1 already interferes with everything node 0 does:
-
-![Coalescing example](docs/figures/coalescing.svg)
-
-### Expression ordering: Sethi-Ullman labeling
-
-Each node's label is the number of registers its subtree needs. For a commutative
-operator, moving a lone leaf to the right lets it be used straight from memory
-(Sethi & Ullman, Algorithm 2):
-
-![Sethi-Ullman example](docs/figures/sethi_ullman.svg)
-
-`agu-opt` does not run Sethi-Ullman; [Pipeline](#pipeline) explains why.
 
 ## Results
 
@@ -312,8 +347,9 @@ AGU_OPTS="-G 4" bench/real_programs.sh build/agu-opt benchmarks/embench-iot/src/
   neighbors. `-R` changes how layouts are scored and the brute-force optimum, not
   how greedy builds its layout.
 - **Fixed evaluation order.** As in classic SOA, each basic block's access order is
-  taken as given, and no access-graph edge crosses a block boundary. This is also
-  why Sethi-Ullman is left out.
+  taken as given, and no access-graph edge crosses a block boundary, so the cost
+  ignores moving the address register between blocks (walkthrough step 13). This
+  is also why Sethi-Ullman is left out.
 - **Registers are simulated.** At -O0 clang keeps every local variable in a stack
   slot. Which variables stay in memory is decided by this project's allocator,
   not clang's.
