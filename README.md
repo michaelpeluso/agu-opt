@@ -140,7 +140,9 @@ One small program goes through every stage:
 [examples/walkthrough.ir](examples/walkthrough.ir), run with three registers as
 `agu-opt -G 3 examples/walkthrough.ir`. Every value in the figures was produced
 by running the code in `src/`, and
-[tests/test_pipeline.cpp](tests/test_pipeline.cpp) checks them.
+[tests/test_pipeline.cpp](tests/test_pipeline.cpp) checks them. A step that
+changes the program is drawn before and after. A step that only analyzes the
+program names what it takes in and what it produces.
 
 ```
 assign, a, 1,        a = 1
@@ -189,7 +191,7 @@ interfere.
 **6. Coalescing (George & Appel).** Giving t1 and u1 one register deletes the
 copy on line 7, as long as the merge cannot force a spill. Briggs's test refuses
 it. George's test accepts it, because the merge adds no constraint u1 did not
-already have.
+already have. Afterward, t and u share a node and line 7 does nothing.
 
 ![Coalescing](docs/figures/walk_06_coalescing.svg)
 
@@ -197,7 +199,8 @@ already have.
 all six others, so none has fewer than three neighbors. Chaitin's allocator
 would spill right away. Briggs's pushes the node anyway and spills only if no
 color is free when it is popped. Here optimism rescues nothing: a, b, c and d
-spill, and they are the variables offset assignment lays out.
+spill, and they are the variables offset assignment lays out. The figure also
+shows the loop rewritten with r0 to r2 in place of t, u, p and i.
 
 ![Register allocation](docs/figures/walk_07_allocation.svg)
 
@@ -227,19 +230,20 @@ counted.
 **11. Greedy path cover (Liao et al.).** Edges are taken heaviest first, skipping
 any that would give a variable a third neighbor or close a cycle. a-b and b-d tie,
 and following Leupers & Marwedel, the one with less weight around it goes first.
-The resulting path is the memory layout.
+Of the four candidate edges, three survive, and the resulting path is the memory layout.
 
 ![Greedy path cover](docs/figures/walk_11_path_cover.svg)
 
-**12. Layout and cost.** With one address register and R = 1, moving the
-register to a neighbor is free, and every other pair of consecutive accesses
-costs one instruction. The first-use layout pays 3 and greedy pays 1, which
-brute force confirms is optimal.
+**12. Memory order and cost.** With one address register and R = 1, moving the
+register to the next address is free, and any longer jump between two
+consecutive accesses costs one instruction. Before, the variables sit in order
+of first use and pay 3. After, greedy moves d next to b and pays 1, which brute
+force confirms is optimal.
 
-![Layout and cost](docs/figures/walk_12_layout_cost.svg)
+![Memory order and cost](docs/figures/walk_12_layout_cost.svg)
 
-**13. Address code (in the style of Jünger & Mallach, Table 1).** Both layouts
-written as address code. Inside each block, ADAR and SBAR appear exactly as
+**13. Address code (in the style of Jünger & Mallach, Table 1).** The before
+and after layouts written as address code. Inside each block, ADAR and SBAR appear exactly as
 often as the cost says. The model misses one thing: the jump from the end of B2
 back to its start. Greedy leaves b two slots from c, so it needs one more ADAR
 there, while first use gets there for free. Greedy still wins, with 2

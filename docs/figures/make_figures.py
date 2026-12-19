@@ -433,37 +433,31 @@ def rewrite(line):
 
 
 def walk_allocation():
-    s = Svg(880, 520)
+    s = Svg(780, 490)
     heading(s, "7. Register allocation", "Briggs optimistic coloring with k = G = 3 colors.")
-    xb, xa, pw = frame(s, 70, 330, "7 values, 3 registers", "registers assigned")
+    in_out(s, "7 nodes, 3 registers", "a register or a memory slot for each")
     classes = ["a1", "b1", "c1", "d1", "i1", "t1u1", "p1"]
     color = {"a1": -1, "b1": -1, "c1": -1, "d1": -1, "i1": 2, "t1u1": 1, "p1": 0}
+    x = 20
+    for c in range(3):
+        s.add(f'<circle cx="{x + 6}" cy="76" r="6" fill="{REG[c]}"/>')
+        s.text(x + 16, 80, f"r{c}", size=12, fill=MUTED)
+        x += 50
+    s.add(f'<circle cx="{x + 6}" cy="76" r="6" fill="#fff" stroke="{ORANGE}" stroke-width="1.5"/>')
+    s.text(x + 16, 80, "spilled, stays in memory", size=12, fill=MUTED)
 
-    def graph(cx, colored):
-        pos = ring(cx, 240, 95, classes)
-        for i, a in enumerate(classes):
-            for b in classes[i + 1:]:
-                s.line(*pos[a], *pos[b], stroke=LINE, sw=1)  # every class touches every other
-        for name, (px, py) in pos.items():
-            r = 21 if len(name) > 2 else 16
-            c = color[name] if colored else None
-            if c is None:
-                s.node(px, py, name, r=r, size=11)
-            elif c < 0:
-                s.node(px, py, name, fill="#fff", stroke=ORANGE, color=ORANGE, r=r, size=11)
-            else:
-                s.node(px, py, name, fill=REG[c], stroke=REG[c], color="#fff", r=r, size=11)
+    pos = ring(170, 222, 105, classes)
+    for i, a in enumerate(classes):
+        for b in classes[i + 1:]:
+            s.line(*pos[a], *pos[b], stroke=LINE, sw=1)  # every class touches every other
+    for name, (px, py) in pos.items():
+        c, r = color[name], 21 if len(name) > 2 else 16
+        if c < 0:
+            s.node(px, py, name, fill="#fff", stroke=ORANGE, color=ORANGE, r=r, size=11)
+        else:
+            s.node(px, py, name, fill=REG[c], stroke=REG[c], color="#fff", r=r, size=11)
 
-    graph(xb + 140, False)
-    s.text(xb + 270, 200, "Every value", size=12, fill=MUTED)
-    s.text(xb + 270, 218, "touches all 6", size=12, fill=MUTED)
-    s.text(xb + 270, 236, "others, so at", size=12, fill=MUTED)
-    s.text(xb + 270, 254, "most 3 can get", size=12, fill=MUTED)
-    s.text(xb + 270, 272, "a register.", size=12, fill=MUTED)
-
-    graph(xa + 112, True)
-    body = list(range(6, 13))
-    renamed = [(k, rewrite(PROGRAM[k])) for k in body]
+    renamed = [(k, rewrite(PROGRAM[k])) for k in range(6, 13)]
     assert [l for k, l in renamed if k != 7] == ["mult, r1, c, d,", "add, r0, b, a,", "mult, d, b, b,",
                                                 "mult, b, r1, r0,", "add, r2, r2, 1,", "brlt, r2, 8, Loop,"]
 
@@ -472,20 +466,15 @@ def walk_allocation():
             return REG[int(t[1:])]
         return ORANGE if t in MEMORY else INK
 
-    code_lines(s, xa + 222, 150, renamed, struck=(7,), colors=reg_color)
-    s.text(xa + 246, 310, "Line 7 was removed", size=11, fill=MUTED)
-    s.text(xa + 246, 326, "by coalescing.", size=11, fill=MUTED)
+    s.text(380, 118, "The loop with registers", size=13, weight=700)
+    code_lines(s, 380, 146, renamed, struck=(7,), colors=reg_color)
+    s.text(404, 300, "Line 7 was removed by coalescing.", size=11, fill=MUTED)
 
-    x = 20
-    for c in range(3):
-        s.add(f'<circle cx="{x + 6}" cy="420" r="6" fill="{REG[c]}"/>')
-        s.text(x + 16, 424, f"r{c}", size=12, fill=MUTED)
-        x += 50
-    s.add(f'<circle cx="{x + 6}" cy="420" r="6" fill="#fff" stroke="{ORANGE}" stroke-width="1.5"/>')
-    s.text(x + 16, 424, "spilled, stays in memory", size=12, fill=MUTED)
-    s.text(20, 450, "No node has fewer than 3 neighbors, so Briggs pushes a1, b1, c1, d1 optimistically; i1, t1u1, p1 then", size=12)
-    s.text(20, 468, "simplify. Popping colors p1, t1u1 and i1. a1 to d1 find all 3 registers taken and spill.", size=12)
-    changed(s, 500, "t, u, p and i now live in registers r0 to r2. a, b, c and d stay in memory.")
+    s.text(20, 372, "Every node touches all 6 others, so none has fewer than 3 neighbors. Briggs pushes a1, b1, c1, d1", size=12)
+    s.text(20, 390, "optimistically, and then i1, t1u1 and p1 simplify. Popping colors p1, t1u1 and i1. a1 to d1 find all", size=12)
+    s.text(20, 408, "3 registers taken and spill.", size=12)
+    s.text(20, 436, "t, u, p and i live in registers. a, b, c and d stay in memory for offset assignment.", size=12, weight=700)
+    end_shift(s)
     s.save("walk_07_allocation.svg")
 
 
