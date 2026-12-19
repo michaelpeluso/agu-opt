@@ -9,15 +9,22 @@
 //
 //   Algorithm:
 //   1. Compute per-node incident weight totals for tie-breaking.
-//   2. Sort edges: highest weight first; ties broken by sum of endpoint
-//      incident weights.
+//   2. Sort edges: highest weight first; ties go to the edge with the LOWER
+//      sum of endpoint incident weights (Leupers & Marwedel's tie-break).
 //   3. Greedily accept each edge if both endpoints have degree < 2 and
 //      they are in different union-find components (no cycles, no branches).
 //   4. Walk chains from their degree-1 endpoints to reconstruct ordered paths.
 //   5. Append any isolated nodes (degree 0) at the end.
 //
+//   T(e) = sum of w(e') over edges e' != e sharing an endpoint with e
+//        = incident(u) + incident(v) - 2 w(e), for e = (u, v)
+//
+//   Tied edges have equal w(e), so ranking them by incident(u) + incident(v)
+//   is the same as ranking them by T(e).
+//
 //   References:
 //   Liao et al., "Storage Assignment to Decrease Code Size"
+//   Leupers & Marwedel, "Algorithms for Address Assignment in DSP Code Generation"
 
 #pragma once
 

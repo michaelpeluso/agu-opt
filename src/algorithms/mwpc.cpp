@@ -41,7 +41,9 @@ vector<int> solve(int n_nodes, const EdgeList &edges)
     }
 
     // Incident weight per node, used only to break ties between equal-weight
-    // edges -- prefer covering the pair with more total traffic elsewhere.
+    // edges. A tied edge with little weight around it goes first: taking an
+    // edge uses up path slots at both endpoints, and endpoints with heavy
+    // neighbors need those slots more (Leupers & Marwedel, T(e) < T(e')).
     vector<int> incident(n_nodes, 0);
     for (auto &[u, v, w] : edges)
     {
@@ -49,7 +51,7 @@ vector<int> solve(int n_nodes, const EdgeList &edges)
         incident[v] += w;
     }
 
-    // Sort edge indices heaviest-first; equal weights fall back to incident sum.
+    // Sort edge indices heaviest-first; equal weights take the lower incident sum.
     vector<int> order(edges.size());
     std::iota(order.begin(), order.end(), 0);
     std::stable_sort(order.begin(), order.end(), [&](int a, int b)
@@ -57,7 +59,7 @@ vector<int> solve(int n_nodes, const EdgeList &edges)
         auto [au, av, aw] = edges[a];
         auto [bu, bv, bw] = edges[b];
         if (aw != bw) return aw > bw;
-        return (incident[au] + incident[av]) > (incident[bu] + incident[bv]);
+        return (incident[au] + incident[av]) < (incident[bu] + incident[bv]);
     });
 
     // Union-find with path halving, tracking which component each node is in

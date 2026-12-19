@@ -3,56 +3,57 @@ R = 1, one address register. G = 0 keeps every variable in memory; with G > 0
 only variables with a spilled web are in memory, and copies are coalesced
 before coloring unless --no-coalesce is given.
 Functions with fewer than 3 variables in memory are left out: every layout of them costs 0.
-Copies are counted over every function.
+Copies are counted over every function. Ties in the greedy path cover go to the
+edge with less weight around it (Leupers & Marwedel).
 
   AGU_CFLAGS="-I benchmarks/embench-iot/support -DGLOBAL_SCALE_FACTOR=1 -w" \
   AGU_OPTS="-G 4" bench/real_programs.sh build/agu-opt benchmarks/embench-iot/src/*/*.c
 
 === AGU_OPTS="-G 0"
 functions with 3+ variables in memory: 182
-  greedy vs first use, all:  2269 vs 3296  (31.2% lower), greedy worse in 3
+  greedy vs first use, all:  2203 vs 3296  (33.2% lower), greedy worse in 0
 solved exactly (<= 11 variables): 161
-  first use 1175, greedy 707, optimal 664
-  greedy above optimal 6.5%, greedy exactly optimal 122/161
+  first use 1175, greedy 667, optimal 664
+  greedy above optimal 0.5%, greedy exactly optimal 158/161
 copies between webs: 150
-wall time, clang included: 14 s
+wall time, clang included: 16 s
 === AGU_OPTS="-G 4"
 functions with 3+ variables in memory: 47
-  greedy vs first use, all:  764 vs 1064  (28.2% lower), greedy worse in 0
+  greedy vs first use, all:  745 vs 1064  (30.0% lower), greedy worse in 0
 solved exactly (<= 11 variables): 40
-  first use 333, greedy 217, optimal 209
-  greedy above optimal 3.8%, greedy exactly optimal 33/40
+  first use 333, greedy 209, optimal 209
+  greedy above optimal 0.0%, greedy exactly optimal 40/40
 copies between webs: 150, coalesced 51 (34.0%)
-wall time, clang included: 9 s
+wall time, clang included: 10 s
 === AGU_OPTS="-G 4 --no-coalesce"
 functions with 3+ variables in memory: 45
-  greedy vs first use, all:  716 vs 1020  (29.8% lower), greedy worse in 0
+  greedy vs first use, all:  700 vs 1020  (31.4% lower), greedy worse in 0
 solved exactly (<= 11 variables): 39
-  first use 386, greedy 220, optimal 215
-  greedy above optimal 2.3%, greedy exactly optimal 35/39
+  first use 386, greedy 215, optimal 215
+  greedy above optimal 0.0%, greedy exactly optimal 39/39
 copies between webs: 150, coalesced 0 (0.0%)
-wall time, clang included: 7 s
+wall time, clang included: 8 s
 === AGU_OPTS="-G 8"
 functions with 3+ variables in memory: 13
-  greedy vs first use, all:  324 vs 472  (31.4% lower), greedy worse in 0
+  greedy vs first use, all:  314 vs 472  (33.5% lower), greedy worse in 0
 solved exactly (<= 11 variables): 11
-  first use 294, greedy 225, optimal 220
-  greedy above optimal 2.3%, greedy exactly optimal 7/11
+  first use 294, greedy 221, optimal 220
+  greedy above optimal 0.5%, greedy exactly optimal 10/11
 copies between webs: 150, coalesced 69 (46.0%)
 wall time, clang included: 8 s
 === AGU_OPTS="-G 8 --no-coalesce"
 functions with 3+ variables in memory: 13
-  greedy vs first use, all:  324 vs 472  (31.4% lower), greedy worse in 0
+  greedy vs first use, all:  314 vs 472  (33.5% lower), greedy worse in 0
 solved exactly (<= 11 variables): 11
-  first use 294, greedy 225, optimal 220
-  greedy above optimal 2.3%, greedy exactly optimal 7/11
+  first use 294, greedy 221, optimal 220
+  greedy above optimal 0.5%, greedy exactly optimal 10/11
 copies between webs: 150, coalesced 0 (0.0%)
-wall time, clang included: 9 s
+wall time, clang included: 8 s
 
-At G = 0, functions where greedy is worse than first use (first use / greedy / optimal):
-  codebook                         3 / 4 / 2
-  sglib_rbtree_delete_if_member    2 / 3 / 2
-  BlockSwap                        5 / 6 / 5
+At G = 0, functions where greedy misses the optimum (first use / greedy / optimal):
+  _nettle_write_be32                      25 / 14 / 13
+  sglib__rbtree_it_compute_current_elem   19 / 11 / 10
+  ludcmp                                  26 / 21 / 20
 
 Copies left unmerged: 77 have both ends live together (interfering webs) at
 every G; the conservative tests refuse 22 more at G = 4 and 4 more at G = 8.

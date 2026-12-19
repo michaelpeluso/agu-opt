@@ -77,8 +77,8 @@ one line per function:
 ```
 $ agu-opt --summary md5.c        # Embench md5sum
 function                 blocks  vars first-use  greedy optimal copies merged
-md5                          18    17        38      26       -      5      -
-benchmark_body               13     7         6       3       2      0      -
+md5                          18    17        38      25       -      5      -
+benchmark_body               13     7         6       2       2      0      -
 ```
 
 `optimal` is `-` when a function has more than 11 variables in memory, too many
@@ -133,14 +133,15 @@ Three-address code (course format)
    c-f 3   c-g 2   c-e 2   a-b 1   b-c 1   f-d 1      (c c needs no move)
 
 4. Greedy path cover                       mwpc::solve
-   Heaviest edge first. Skip an edge that gives a variable a third
-   neighbor or closes a cycle.
+   Heaviest edge first. Among equal weights, the edge with less weight
+   around it goes first (Leupers & Marwedel). Skip an edge that gives a
+   variable a third neighbor or closes a cycle.
    c-f 3   take
    c-g 2   take
    c-e 2   skip, c already has 2 neighbors
-   b-c 1   skip, c already has 2 neighbors
-   f-d 1   take
    a-b 1   take
+   f-d 1   take
+   b-c 1   skip, c already has 2 neighbors
    paths a-b, g-c-f-d, e    ->    layout  a b g c f d e
 
 5. Cost, one address register, R = 1       agu::soa_cost
@@ -198,19 +199,20 @@ costs. Inputs are random access sequences over n variables, of length 3n and 5n,
 not real programs. Full output: [docs/bench_results.txt](docs/bench_results.txt).
 Machine: Intel i7-10870H, WSL2, g++ 11.4, Release build.
 
-**Offset assignment.** Liao's greedy path cover against the exact optimum found
-by trying every layout (one address register, R = 1):
+**Offset assignment.** Liao's greedy path cover, with Leupers & Marwedel's
+tie-break, against the exact optimum found by trying every layout (one address
+register, R = 1):
 
 | Variables | Instances | Greedy cost above optimal | Greedy exactly optimal | Greedy time | Brute-force time |
 | --------- | --------- | ------------------------- | ---------------------- | ----------- | ---------------- |
-| 7         | 2,000     | 5.3%                      | 58%                    | 1.7 µs      | 0.24 ms          |
-| 8         | 2,000     | 5.5%                      | 48%                    | 2.6 µs      | 1.9 ms           |
-| 9         | 2,000     | 5.7%                      | 38%                    | 3.4 µs      | 17 ms            |
-| 10        | 400       | 6.0%                      | 29%                    | 4.3 µs      | 182 ms           |
-| 11        | 20        | 5.5%                      | 35%                    | 6.1 µs      | 2.0 s            |
-| **All**   | **6,420** | **5.6%**                  | **47%**                |             |                  |
+| 7         | 2,000     | 0.7%                      | 94%                    | 1.6 µs      | 0.22 ms          |
+| 8         | 2,000     | 0.7%                      | 91%                    | 2.7 µs      | 1.9 ms           |
+| 9         | 2,000     | 0.7%                      | 89%                    | 3.2 µs      | 18 ms            |
+| 10        | 400       | 0.6%                      | 90%                    | 3.7 µs      | 179 ms           |
+| 11        | 20        | 0.7%                      | 90%                    | 3.8 µs      | 2.0 s            |
+| **All**   | **6,420** | **0.7%**                  | **91%**                |             |                  |
 
-Greedy cost is 22.5% below order-of-first-use layout. On the worked example in
+Greedy cost is 26.1% below order-of-first-use layout. On the worked example in
 Jünger & Mallach Fig. 1, greedy reaches the proven optimum (cost 6 → 3). An exact
 Minimum Linear Arrangement layout is worse under this cost model in 67 of 300
 instances. Timings vary between runs; costs do not.
@@ -232,14 +234,15 @@ Full output: [docs/real_programs_results.txt](docs/real_programs_results.txt).
 
 | G | Functions | Layout cost: first use | Greedy | Greedy lower by | Solved exactly | Greedy above optimal | Greedy exactly optimal |
 | - | --------- | ---------------------- | ------ | --------------- | -------------- | -------------------- | ---------------------- |
-| 0 | 182       | 3,296                  | 2,269  | 31.2%           | 161            | 6.5%                 | 122 of 161             |
-| 4 | 47        | 1,064                  | 764    | 28.2%           | 40             | 3.8%                 | 33 of 40               |
-| 8 | 13        | 472                    | 324    | 31.4%           | 11             | 2.3%                 | 7 of 11                |
+| 0 | 182       | 3,296                  | 2,203  | 33.2%           | 161            | 0.5%                 | 158 of 161             |
+| 4 | 47        | 1,064                  | 745    | 30.0%           | 40             | 0.0%                 | 40 of 40               |
+| 8 | 13        | 472                    | 314    | 33.5%           | 11             | 0.5%                 | 10 of 11               |
 
 "Solved exactly" counts the functions with 11 or fewer variables in memory, where
-every layout was tried. At G = 0, greedy is worse than first use in 3 functions
-(`codebook`, `sglib_rbtree_delete_if_member`, `BlockSwap`), each by 1. The largest
-function has 382 variables in memory.
+every layout was tried. Greedy is never worse than first use. At G = 0 it misses
+the optimum in 3 functions (`_nettle_write_be32`, `ludcmp`,
+`sglib__rbtree_it_compute_current_elem`), each by 1. The largest function has
+382 variables in memory.
 
 **Coalescing.** The readers find 150 copies of one whole variable into another
 across Embench, each joining two different webs. Conservative coalescing merges

@@ -128,3 +128,16 @@ TEST(mwpc, solve_beats_the_unoptimized_layout_on_the_paper_example)
     CHECK_EQ(naive, 6);
     CHECK(greedy < naive);
 }
+
+TEST(mwpc, solve_breaks_ties_toward_less_weight_around_the_edge)
+{
+    // Edges 0-1 (2), 0-3, 1-2, 1-3 (1 each). Around the weight-1 ties,
+    // T(1-3) = 4 but T(0-3) = T(1-2) = 3. Taking 1-3 first fills both of
+    // node 1's path slots and strands 2 (cost 2); Leupers & Marwedel take the
+    // lower T first and reach the path 3 0 1 2 (cost 1, the optimum).
+    const std::vector<int> seq = {2, 1, 0, 1, 3, 0};
+    const EdgeList edges = mwpc::build_access_graph(4, seq);
+
+    CHECK_EQ(agu::soa_cost(4, mwpc::solve(4, edges), edges, 1), 1);
+    CHECK_EQ(agu::brute_force_optimal_soa(4, edges, 1, 8).cost, 1);
+}
