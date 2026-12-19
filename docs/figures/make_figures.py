@@ -553,7 +553,7 @@ def walk_layout_cost():
 
     row(180, "First use", "abcd", 3)
     row(310, "Greedy", "abdc", 1)
-    s.text(20, 358, "Brute force over all 24 layouts finds nothing below 1, so greedy is optimal here.",
+    s.text(20, 358, "Brute force tries all 12 layouts, up to mirror image, and finds nothing below 1.",
            size=12, fill=MUTED)
     s.save("walk_12_layout_cost.svg")
 

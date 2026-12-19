@@ -45,5 +45,5 @@
 <rect x="378" y="296" width="44" height="30" rx="4" fill="#fff" stroke="#E8762C" stroke-width="1.5"/>
 <text x="400" y="316" font-size="14" fill="#E8762C" text-anchor="middle" font-weight="700" font-family="Consolas,Menlo,monospace">c</text>
 <text x="500" y="315" font-size="14" fill="#3FA34D" text-anchor="start" font-weight="700">cost 1</text>
-<text x="20" y="358" font-size="12" fill="#666" text-anchor="start" font-weight="400">Brute force over all 24 layouts finds nothing below 1, so greedy is optimal here.</text>
+<text x="20" y="358" font-size="12" fill="#666" text-anchor="start" font-weight="400">Brute force tries all 12 layouts, up to mirror image, and finds nothing below 1.</text>
 </svg>
