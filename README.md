@@ -35,6 +35,27 @@ SBAR AR, 2     AR = a                        1 instruction
 With R = 1, a one-slot step rides along with the access, but any longer jump
 needs its own ADAR or SBAR.
 
+Workstation CPUs reach memory differently. An x86-64 or ARM64 load or store can
+name a base register plus a constant offset, so any stack variable is one
+instruction away wherever it sits (Intel SDM Vol. 1, §3.7.5; Arm A64 `LDR`,
+immediate). ARM64 also has post-indexing, which is used to walk arrays. Embedded
+DSPs drop the offset field to save space and time:
+
+- **Space.** Program code lives in on-chip ROM, whose size translates directly
+  into silicon area and cost (Liao et al.). An address value in the instruction
+  takes up much of the instruction word, so it usually needs an extra word
+  (Leupers & Marwedel).
+- **Speed.** Many DSPs do not allow indexing with an offset at all, to keep
+  combinational delay short. The AGU only post-modifies the AR, in parallel with
+  the rest of the instruction (Leupers & Marwedel).
+
+The figure runs the walkthrough's loop body on each kind of hardware. Without
+auto-increment, every move between two variables costs an instruction whatever
+the layout, so the memory order does not matter. Auto-increment is what makes
+offset assignment worth doing.
+
+![Address hardware compared](docs/figures/agu_comparison.svg)
+
 The order of variables in the stack frame therefore decides how many address
 instructions a program needs. Offset assignment chooses that order:
 
@@ -384,11 +405,15 @@ AGU_OPTS="-G 4" bench/real_programs.sh build/agu-opt benchmarks/embench-iot/src/
 
 - Aho, Lam, Sethi & Ullman. *Compilers: Principles, Techniques, and Tools*, 2nd ed.
   Addison-Wesley, 2006. Basic blocks (§8.4) and live-variable analysis (§9.2.5).
+- Arm. *Arm Architecture Reference Manual for A-profile Architecture*. A64 `LDR`
+  (immediate): unsigned offset, pre-index and post-index forms.
 - Briggs, Cooper & Torczon. "Improvements to Graph Coloring Register Allocation."
   *ACM TOPLAS* 16(3), 1994.
 - Chaitin. "Register Allocation & Spilling via Graph Coloring." *SIGPLAN
   Symposium on Compiler Construction*, 1982.
 - George & Appel. "Iterated Register Coalescing." *ACM TOPLAS* 18(3), 1996.
+- Intel. *Intel 64 and IA-32 Architectures Software Developer's Manual*, Vol. 1,
+  §3.7.5 "Specifying an Offset."
 - Jünger & Mallach. "Solving the Simple Offset Assignment Problem as a Traveling
   Salesman." *M-SCOPES*, 2013.
 - Leupers & Marwedel. "Algorithms for Address Assignment in DSP Code Generation."

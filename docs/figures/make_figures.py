@@ -108,6 +108,113 @@ def optimistic_coloring():
     s.save("optimistic_coloring.svg")
 
 
+# ---------------------------------------------------------------- agu comparison
+def agu_comparison():
+    # The walkthrough's loop body (B2) on three kinds of address hardware.
+    seq = "cdbabbdb"
+    first, greedy = "abcd", "abdc"
+
+    def moves(layout):
+        pos = {v: k for k, v in enumerate(layout)}
+        return [pos[seq[k + 1]] - pos[seq[k]] for k in range(len(seq) - 1)]
+
+    def dsp(layout):
+        # One access per line; a one-slot step rides along, a longer one needs ADAR or SBAR.
+        out, d = [("setup", f"LDAR AR, &{seq[0]}")], moves(layout) + [0]
+        for k, v in enumerate(seq):
+            out.append(("acc", v, "*(AR)" + {1: "+", -1: "-"}.get(d[k], "")))
+            if abs(d[k]) > 1:
+                out.append(("fix", f"{'ADAR' if d[k] > 0 else 'SBAR'} AR, {abs(d[k])}"))
+        return out
+
+    def classical(layout):
+        # No post-modify: every change of address is its own instruction.
+        out, d = [("setup", f"LDAR AR, &{seq[0]}")], moves(layout) + [0]
+        for k, v in enumerate(seq):
+            out.append(("acc", v, "*(AR)"))
+            if d[k]:
+                out.append(("fix", f"{'ADAR' if d[k] > 0 else 'SBAR'} AR, {abs(d[k])}"))
+        return out
+
+    def running(cost_of_move, layout):
+        total, out = 0, [0]
+        for m in moves(layout):
+            total += cost_of_move(m)
+            out.append(total)
+        return out
+
+    run_classical = running(lambda m: m != 0, greedy)
+    run_first = running(lambda m: abs(m) > 1, first)
+    run_greedy = running(lambda m: abs(m) > 1, greedy)
+    assert run_classical[-1] == 6 and run_classical == running(lambda m: m != 0, first)  # layout does not matter
+    assert run_first[-1] == 3 and run_greedy[-1] == 0  # the B2 share of walkthrough figure 13
+
+    pos_greedy = {v: k for k, v in enumerate(greedy)}
+    columns = [
+        ("Workstation CPU", "offset inside each instruction", [("acc", v, f"[SP+{pos_greedy[v]}]") for v in seq],
+         "0 extra, any layout", GREEN),
+        ("Classical address register", "no auto-increment", classical(greedy), "6 extra, any layout", PURPLE),
+        ("DSP with auto-increment", "first use: a b c d", dsp(first), "3 extra", ORANGE),
+        ("DSP with auto-increment", "greedy: a b d c", dsp(greedy), "0 extra", TEAL),
+    ]
+
+    s = Svg(900, 700)
+    heading(s, "Reaching memory on three kinds of hardware",
+            "The walkthrough's loop body, accesses c d b a b b d b. Highlighted lines are extra address instructions.")
+    pw, lh, top = 205, 16, 70
+    for i, (title, sub, lines, total, color) in enumerate(columns):
+        x = 20 + i * (pw + 10)
+        s.rect(x, top, pw, 330)
+        s.rect(x, top, pw, 4, fill=color, rx=2)
+        s.text(x + 12, top + 24, title, size=13, weight=700)
+        s.text(x + 12, top + 42, sub, size=11, fill=MUTED)
+        for k, line in enumerate(lines):
+            y = top + 66 + k * lh
+            if line[0] == "setup":
+                s.text(x + 12, y, line[1], size=11, fill=MUTED, family=MONO)
+            elif line[0] == "fix":
+                s.rect(x + 30, y - 12, 92, 15, fill="#FDEBDD", rx=3)
+                s.text(x + 34, y, line[1], size=11, fill=ORANGE, weight=700, family=MONO)
+            else:
+                s.text(x + 18, y, line[1], size=11, fill=ORANGE, weight=700, family=MONO)
+                s.text(x + 34, y, line[2], size=11, family=MONO)
+        s.text(x + 12, top + 316, total, size=13, weight=700)
+
+    # Running total of extra address instructions, one step per access.
+    cx0, cx1, cy0, cy1 = 120, 560, 470, 610  # plot box; y grows down
+    s.text(20, 440, "Extra address instructions so far", size=13, weight=700)
+    xs = [cx0 + k * (cx1 - cx0) / (len(seq) - 1) for k in range(len(seq))]
+    ys = lambda v: cy1 - v * (cy1 - cy0) / 6
+    for v in (0, 2, 4, 6):
+        s.line(cx0, ys(v), cx1, ys(v), stroke="#E3E5E8", sw=1)
+        s.text(cx0 - 10, ys(v) + 4, str(v), size=11, fill=MUTED, anchor="end")
+    for k, v in enumerate(seq):
+        s.text(xs[k], cy1 + 20, v, size=12, fill=ORANGE, weight=700, anchor="middle", family=MONO)
+    s.text(cx0 - 24, cy1 + 20, "access", size=11, fill=MUTED, anchor="end")
+
+    def step_line(run, color):
+        d = f"M{xs[0]},{ys(run[0])}"
+        for k in range(1, len(run)):
+            d += f" H{xs[k]} V{ys(run[k])}"
+        s.path(d, stroke=color, sw=2)
+
+    step_line(run_classical, PURPLE)
+    step_line(run_first, ORANGE)
+    step_line(run_greedy, TEAL)
+    s.line(xs[0], ys(0) + 5, xs[-1], ys(0) + 5, stroke=GREEN, sw=2, dash="6 4")  # workstation, also 0
+    lx = cx1 + 18
+    labels = [(ys(6), PURPLE, "6", "classical address register"), (ys(3), ORANGE, "3", "DSP, first-use layout"),
+              (ys(0) - 9, TEAL, "0", "DSP, greedy layout"), (ys(0) + 11, GREEN, "0", "workstation CPU, any layout")]
+    for y, color, n, text in labels:
+        s.line(lx, y, lx + 14, y, stroke=color, sw=3)
+        s.text(lx + 22, y + 4, n, size=12, weight=700)
+        s.text(lx + 36, y + 4, text, size=12)
+
+    s.text(20, 662, "One pass of the loop body. Over its 8 passes that is 48, 24 and 0 extra instructions, not counting the jump", size=12, fill=MUTED)
+    s.text(20, 680, "back to the loop head (walkthrough step 13). The workstation CPU needs none, but every access carries an offset.", size=12, fill=MUTED)
+    s.save("agu_comparison.svg")
+
+
 # ---------------------------------------------------------------- pipeline
 def pipeline():
     s = Svg(840, 440)
@@ -696,6 +803,7 @@ def walk_address_code():
 
 pipeline()
 optimistic_coloring()
+agu_comparison()
 walk_blocks()
 walk_cfg()
 walk_liveness()
