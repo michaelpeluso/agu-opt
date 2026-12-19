@@ -223,3 +223,22 @@ TEST(sethi_ullman, flip_on_a_leaf_does_nothing)
     std::vector<su::Node> arena = {su::make_leaf_reg(0)};
     CHECK_EQ(su::flip_commutative(0, arena), 0);
 }
+
+TEST(sethi_ullman, walkthrough_tree_drops_from_two_registers_to_one)
+{
+    // b = u * p with p = b + a, from examples/walkthrough.ir. p is used once,
+    // so it folds into the tree. The leaf u on the left ties the add's label,
+    // forcing a second register until the flip moves u to the right.
+    std::vector<su::Node> arena;
+
+    const int u   = (int)arena.size(); arena.push_back(su::make_leaf_reg(0));
+    const int b   = (int)arena.size(); arena.push_back(su::make_leaf_reg(1));
+    const int a   = (int)arena.size(); arena.push_back(su::make_leaf_reg(2));
+    const int add = (int)arena.size(); arena.push_back(su::make_inner(0, true, b, a));
+    const int mul = (int)arena.size(); arena.push_back(su::make_inner(1, true, u, add));
+
+    CHECK_EQ(su::su_label(mul, true, arena), 2);
+    CHECK_EQ(su::flip_commutative(mul, arena), 1);
+    CHECK_EQ(su::nd_left(arena[mul]), add);  // the add now evaluates first
+    CHECK_EQ(su::su_label(mul, true, arena), 1);
+}
