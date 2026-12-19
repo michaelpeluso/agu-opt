@@ -198,6 +198,38 @@ def heading(s, title, sub):
     s.text(20, 52, sub, size=12, fill=MUTED)
 
 
+def in_out(s, text_in, text_out):
+    # Names what the step consumes and produces, then shifts the body down to make room.
+    s.text(20, 76, "In", size=12, weight=700, fill=PURPLE)
+    s.text(40, 76, text_in, size=12)
+    x = 40 + 5.8 * len(text_in) + 28
+    s.text(x, 76, "Out", size=12, weight=700, fill=GREEN)
+    s.text(x + 28, 76, text_out, size=12)
+    s.add('<g transform="translate(0,26)">')
+
+
+def end_shift(s):
+    s.add("</g>")
+
+
+def frame(s, y, h, sub_before="", sub_after="", gap=44):
+    # Two panels, Before and After, with an arrow between them.
+    pw = (s.w - 40 - gap) / 2
+    xb, xa = 20, 20 + pw + gap
+    for x, title, sub, color in ((xb, "Before", sub_before, MUTED), (xa, "After", sub_after, GREEN)):
+        s.rect(x, y, pw, h)
+        s.text(x + 14, y + 24, title, size=14, weight=700, fill=color)
+        if sub:
+            s.text(x + 14 + 9 * len(title) + 14, y + 24, sub, size=12, fill=MUTED)
+    s.arrow(xb + pw + 8, y + h / 2, xa - 8, y + h / 2, sw=2)
+    return xb, xa, pw
+
+
+def changed(s, y, text):
+    s.text(20, y, "What changed:", size=12, weight=700, fill=GREEN)
+    s.text(112, y, text, size=12)
+
+
 def ring(cx, cy, r, names):
     pos = {}
     for k, name in enumerate(names):
@@ -207,8 +239,9 @@ def ring(cx, cy, r, names):
 
 
 def walk_blocks():
-    s = Svg(560, 440)
+    s = Svg(560, 466)
     heading(s, "1. Basic blocks", "A block starts at the entry, at a label, or after a branch.")
+    in_out(s, "three-address code", "3 basic blocks")
     y0 = 92
     notes = {1: ["Starts at the entry."], 2: ["Starts at the label Loop", "and ends at the branch."],
              3: ["Starts after the branch."]}
@@ -226,12 +259,14 @@ def walk_blocks():
         s.text(98, y, str(k), size=12, fill=MUTED, anchor="end", family=MONO)
         s.text(110, y, line, size=13, fill=MUTED if line.endswith(":") else INK, family=MONO)
     s.text(20, 424, "Line numbers are the ones agu-opt prints, counting from 0.", size=11, fill=MUTED)
+    end_shift(s)
     s.save("walk_01_blocks.svg")
 
 
 def walk_cfg():
-    s = Svg(560, 520)
+    s = Svg(560, 546)
     heading(s, "2. Control-flow graph", "An edge for every way control can leave a block.")
+    in_out(s, "the 3 blocks", "3 control-flow edges")
     bx, bw, step = 120, 220, 17
     tops, y = {}, 78
     for b, (lo, hi) in SPANS.items():
@@ -255,13 +290,15 @@ def walk_cfg():
            stroke=INK, marker=True)
     s.text(x + 66, y2 + h2 / 2 - 4, "brlt taken", size=12, fill=MUTED)
     s.text(x + 66, y2 + h2 / 2 + 12, "(i < 8)", size=12, fill=MUTED)
+    end_shift(s)
     s.save("walk_02_cfg.svg")
 
 
 def walk_liveness():
     names = "abcditup"
-    s = Svg(540, 470)
+    s = Svg(540, 496)
     heading(s, "3. Liveness", "Variables live on entry to each line, solved to a fixed point.")
+    in_out(s, "the control-flow graph", "IN and OUT sets for every line")
     x0, y0, cw = 206, 104, 30
     for j, v in enumerate(names):
         s.text(x0 + j * cw, 82, v, size=13, weight=700, anchor="middle", family=MONO)
@@ -280,12 +317,14 @@ def walk_liveness():
             s.text(x0 + 8 * cw + 18, y, str(len(live)), size=12, anchor="middle", weight=700 if len(live) == 6 else 400)
     s.text(20, 434, "Six variables are live on entry to lines 9 and 10, twice the G = 3 registers,", size=12, fill=MUTED)
     s.text(20, 452, "so some must live in memory.", size=12, fill=MUTED)
+    end_shift(s)
     s.save("walk_03_liveness.svg")
 
 
 def walk_webs():
-    s = Svg(560, 400)
+    s = Svg(560, 426)
     heading(s, "4. Webs", "A web joins the definitions and uses of a variable that reach each other.")
+    in_out(s, "the live sets", "8 webs")
     x0, y0, cw, rh = 70, 104, 32, 28
     s.rect(x0 + 5 * cw, 70, cw, y0 + len(WEBS) * rh - 74, fill=PANEL, rx=0)
     for k in range(14):
@@ -304,12 +343,14 @@ def walk_webs():
     s.text(x0 + 160, y + 11, "L = the label line, never live", size=12, fill=MUTED)
     s.text(20, y + 40, "b, d and i are each defined twice. Both definitions reach the same uses around", size=12, fill=MUTED)
     s.text(20, y + 58, "the loop, so each variable forms one web.", size=12, fill=MUTED)
+    end_shift(s)
     s.save("walk_04_webs.svg")
 
 
 def walk_interference():
-    s = Svg(620, 390)
+    s = Svg(620, 416)
     heading(s, "5. Interference", "Two webs interfere when they are live in the same IN or OUT set.")
+    in_out(s, "the 8 webs", "25 interference edges")
     pos = ring(190, 222, 120, [w for w, _ in WEBS])
     for e in INTERFERENCE:
         u, v = e.split("-")
@@ -322,6 +363,7 @@ def walk_interference():
     s.text(x, 190, "t1-d1, t1-u1, t1-p1", size=12, family=MONO)
     s.text(x, 222, "t1 and u1 never live together,", size=12, fill=MUTED)
     s.text(x, 240, "so the copy u = t can be merged.", size=12, fill=MUTED)
+    end_shift(s)
     s.save("walk_05_interference.svg")
 
 
@@ -447,8 +489,9 @@ def accesses(line):
 
 
 def walk_sequence():
-    s = Svg(600, 520)
+    s = Svg(600, 546)
     heading(s, "9. Access sequence", "Memory variables in access order: sources first, then the result.")
+    in_out(s, "the code and which variables stayed in memory", "an access sequence per block")
     y0, xc = 92, 64
     for k, line in enumerate(PROGRAM):
         y = y0 + k * LH
@@ -477,6 +520,7 @@ def walk_sequence():
         y += 22
     s.text(20, y + 10, "Orange: in memory (a b c d). Colored: in a register, so not accessed", size=12, fill=MUTED)
     s.text(20, y + 28, "(p r0, t and u r1, i r2). B3 accesses nothing.", size=12, fill=MUTED)
+    end_shift(s)
     s.save("walk_09_sequence.svg")
 
 
@@ -494,8 +538,9 @@ def access_edges(s, style):
 
 
 def walk_access_graph():
-    s = Svg(620, 340)
+    s = Svg(620, 366)
     heading(s, "10. Access graph", "One node per memory variable.")
+    in_out(s, "the access sequences", "a weighted graph on a, b, c, d")
     access_edges(s, lambda u, v: (INK, 1.5, None))
     x = 360
     s.text(x, 140, "Weight: how often two variables", size=12, fill=MUTED)
@@ -503,6 +548,7 @@ def walk_access_graph():
     s.text(x, 176, "within one block.", size=12, fill=MUTED)
     s.text(x, 208, "a-b 3, b-d 3, c-d 2, b-c 1", size=12, family=MONO)
     s.text(x, 240, "b b on line 9 needs no move.", size=12, fill=MUTED)
+    end_shift(s)
     s.save("walk_10_access_graph.svg")
 
 

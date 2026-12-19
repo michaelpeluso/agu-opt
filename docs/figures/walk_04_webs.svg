@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" width="560" height="400" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="560" height="400" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 426" width="560" height="426" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="560" height="426" fill="#fff"/>
 <text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">4. Webs</text>
 <text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">A web joins the definitions and uses of a variable that reach each other.</text>
+<text x="20" y="76" font-size="12" fill="#7B5EA7" text-anchor="start" font-weight="700">In</text>
+<text x="40" y="76" font-size="12" fill="#222" text-anchor="start" font-weight="400">the live sets</text>
+<text x="143.39999999999998" y="76" font-size="12" fill="#3FA34D" text-anchor="start" font-weight="700">Out</text>
+<text x="171.39999999999998" y="76" font-size="12" fill="#222" text-anchor="start" font-weight="400">8 webs</text>
+<g transform="translate(0,26)">
 <rect x="230" y="70" width="32" height="254" rx="0" fill="#F7F8F9" stroke="none" stroke-width="1"/>
 <text x="86.0" y="86" font-size="11" fill="#666" text-anchor="middle" font-weight="400" font-family="Consolas,Menlo,monospace">0</text>
 <text x="118.0" y="86" font-size="11" fill="#666" text-anchor="middle" font-weight="400" font-family="Consolas,Menlo,monospace">1</text>
@@ -88,4 +93,5 @@
 <text x="230" y="351" font-size="12" fill="#666" text-anchor="start" font-weight="400">L = the label line, never live</text>
 <text x="20" y="380" font-size="12" fill="#666" text-anchor="start" font-weight="400">b, d and i are each defined twice. Both definitions reach the same uses around</text>
 <text x="20" y="398" font-size="12" fill="#666" text-anchor="start" font-weight="400">the loop, so each variable forms one web.</text>
+</g>
 </svg>

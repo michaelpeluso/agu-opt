@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" width="600" height="520" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="600" height="520" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 546" width="600" height="546" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="600" height="546" fill="#fff"/>
 <text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">9. Access sequence</text>
 <text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">Memory variables in access order: sources first, then the result.</text>
+<text x="20" y="76" font-size="12" fill="#7B5EA7" text-anchor="start" font-weight="700">In</text>
+<text x="40" y="76" font-size="12" fill="#222" text-anchor="start" font-weight="400">the code and which variables stayed in memory</text>
+<text x="329.0" y="76" font-size="12" fill="#3FA34D" text-anchor="start" font-weight="700">Out</text>
+<text x="357.0" y="76" font-size="12" fill="#222" text-anchor="start" font-weight="400">an access sequence per block</text>
+<g transform="translate(0,26)">
 <text x="52" y="92" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">0</text>
 <text x="64" y="92" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign,</text>
 <text x="121.6" y="92" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">a,</text>
@@ -80,4 +85,5 @@
 <text x="64" y="430" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">c d b a b b d b</text>
 <text x="20" y="462" font-size="12" fill="#666" text-anchor="start" font-weight="400">Orange: in memory (a b c d). Colored: in a register, so not accessed</text>
 <text x="20" y="480" font-size="12" fill="#666" text-anchor="start" font-weight="400">(p r0, t and u r1, i r2). B3 accesses nothing.</text>
+</g>
 </svg>

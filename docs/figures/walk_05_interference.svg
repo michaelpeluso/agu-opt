@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 390" width="620" height="390" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="620" height="390" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 416" width="620" height="416" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="620" height="416" fill="#fff"/>
 <text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">5. Interference</text>
 <text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">Two webs interfere when they are live in the same IN or OUT set.</text>
+<text x="20" y="76" font-size="12" fill="#7B5EA7" text-anchor="start" font-weight="700">In</text>
+<text x="40" y="76" font-size="12" fill="#222" text-anchor="start" font-weight="400">the 8 webs</text>
+<text x="126.0" y="76" font-size="12" fill="#3FA34D" text-anchor="start" font-weight="700">Out</text>
+<text x="154.0" y="76" font-size="12" fill="#222" text-anchor="start" font-weight="400">25 interference edges</text>
+<g transform="translate(0,26)">
 <line x1="190.0" y1="102.0" x2="274.8528137423857" y2="137.1471862576143" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
 <line x1="190.0" y1="102.0" x2="310.0" y2="222.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
 <line x1="190.0" y1="102.0" x2="274.8528137423857" y2="306.8528137423857" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
@@ -47,4 +52,5 @@
 <text x="360" y="190" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">t1-d1, t1-u1, t1-p1</text>
 <text x="360" y="222" font-size="12" fill="#666" text-anchor="start" font-weight="400">t1 and u1 never live together,</text>
 <text x="360" y="240" font-size="12" fill="#666" text-anchor="start" font-weight="400">so the copy u = t can be merged.</text>
+</g>
 </svg>

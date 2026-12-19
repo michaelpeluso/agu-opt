@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" width="560" height="520" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="560" height="520" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 546" width="560" height="546" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="560" height="546" fill="#fff"/>
 <text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">2. Control-flow graph</text>
 <text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">An edge for every way control can leave a block.</text>
+<text x="20" y="76" font-size="12" fill="#7B5EA7" text-anchor="start" font-weight="700">In</text>
+<text x="40" y="76" font-size="12" fill="#222" text-anchor="start" font-weight="400">the 3 blocks</text>
+<text x="137.6" y="76" font-size="12" fill="#3FA34D" text-anchor="start" font-weight="700">Out</text>
+<text x="165.6" y="76" font-size="12" fill="#222" text-anchor="start" font-weight="400">3 control-flow edges</text>
+<g transform="translate(0,26)">
 <rect x="120" y="78" width="220" height="119" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
 <rect x="120" y="78" width="5" height="119" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
 <text x="136" y="100" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700">B1</text>
@@ -30,4 +35,5 @@
 <path d="M342,374 C420,374 420,269 344,269" stroke="#222" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
 <text x="406" y="317.5" font-size="12" fill="#666" text-anchor="start" font-weight="400">brlt taken</text>
 <text x="406" y="333.5" font-size="12" fill="#666" text-anchor="start" font-weight="400">(i &lt; 8)</text>
+</g>
 </svg>

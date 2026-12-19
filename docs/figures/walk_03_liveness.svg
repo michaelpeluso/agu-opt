@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 470" width="540" height="470" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="540" height="470" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 496" width="540" height="496" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="540" height="496" fill="#fff"/>
 <text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">3. Liveness</text>
 <text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">Variables live on entry to each line, solved to a fixed point.</text>
+<text x="20" y="76" font-size="12" fill="#7B5EA7" text-anchor="start" font-weight="700">In</text>
+<text x="40" y="76" font-size="12" fill="#222" text-anchor="start" font-weight="400">the control-flow graph</text>
+<text x="195.6" y="76" font-size="12" fill="#3FA34D" text-anchor="start" font-weight="700">Out</text>
+<text x="223.6" y="76" font-size="12" fill="#222" text-anchor="start" font-weight="400">IN and OUT sets for every line</text>
+<g transform="translate(0,26)">
 <text x="206" y="82" font-size="13" fill="#222" text-anchor="middle" font-weight="700" font-family="Consolas,Menlo,monospace">a</text>
 <text x="236" y="82" font-size="13" fill="#222" text-anchor="middle" font-weight="700" font-family="Consolas,Menlo,monospace">b</text>
 <text x="266" y="82" font-size="13" fill="#222" text-anchor="middle" font-weight="700" font-family="Consolas,Menlo,monospace">c</text>
@@ -102,4 +107,5 @@
 <text x="464" y="390" font-size="12" fill="#222" text-anchor="middle" font-weight="400">0</text>
 <text x="20" y="434" font-size="12" fill="#666" text-anchor="start" font-weight="400">Six variables are live on entry to lines 9 and 10, twice the G = 3 registers,</text>
 <text x="20" y="452" font-size="12" fill="#666" text-anchor="start" font-weight="400">so some must live in memory.</text>
+</g>
 </svg>
