@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 520" width="560" height="520" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="560" height="520" fill="#fff"/>
+<text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">2. Control-flow graph</text>
+<text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">An edge for every way control can leave a block.</text>
+<rect x="120" y="78" width="220" height="119" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="120" y="78" width="5" height="119" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
+<text x="136" y="100" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700">B1</text>
+<text x="136" y="120" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, a, 1,</text>
+<text x="136" y="137" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, b, 2,</text>
+<text x="136" y="154" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, c, 3,</text>
+<text x="136" y="171" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, d, 4,</text>
+<text x="136" y="188" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, i, 0,</text>
+<rect x="120" y="245" width="220" height="153" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="120" y="245" width="5" height="153" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
+<text x="136" y="267" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700">B2</text>
+<text x="136" y="287" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mult, t, c, d,</text>
+<text x="136" y="304" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, u, t,</text>
+<text x="136" y="321" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">add, p, b, a,</text>
+<text x="136" y="338" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mult, d, b, b,</text>
+<text x="136" y="355" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mult, b, u, p,</text>
+<text x="136" y="372" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">add, i, i, 1,</text>
+<text x="136" y="389" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">brlt, i, 8, Loop,</text>
+<rect x="120" y="446" width="220" height="51" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="120" y="446" width="5" height="51" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
+<text x="136" y="468" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700">B3</text>
+<text x="136" y="488" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">return, , ,</text>
+<line x1="230.0" y1="200" x2="230.0" y2="241" stroke="#222" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="242.0" y="225.0" font-size="12" fill="#666" text-anchor="start" font-weight="400">falls through</text>
+<line x1="230.0" y1="401" x2="230.0" y2="442" stroke="#222" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="242.0" y="426.0" font-size="12" fill="#666" text-anchor="start" font-weight="400">brlt not taken</text>
+<path d="M342,374 C420,374 420,269 344,269" stroke="#222" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="406" y="317.5" font-size="12" fill="#666" text-anchor="start" font-weight="400">brlt taken</text>
+<text x="406" y="333.5" font-size="12" fill="#666" text-anchor="start" font-weight="400">(i &lt; 8)</text>
+</svg>

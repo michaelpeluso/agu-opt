@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" width="560" height="440" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="560" height="440" fill="#fff"/>
+<text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">1. Basic blocks</text>
+<text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">A block starts at the entry, at a label, or after a branch.</text>
+<rect x="64" y="76" width="230" height="112" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="64" y="76" width="5" height="112" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
+<text x="28" y="137.0" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700">B1</text>
+<text x="316" y="136.0" font-size="12" fill="#666" text-anchor="start" font-weight="400">Starts at the entry.</text>
+<rect x="64" y="208" width="230" height="156" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="64" y="208" width="5" height="156" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
+<text x="28" y="291.0" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700">B2</text>
+<text x="316" y="282.0" font-size="12" fill="#666" text-anchor="start" font-weight="400">Starts at the label Loop</text>
+<text x="316" y="298.0" font-size="12" fill="#666" text-anchor="start" font-weight="400">and ends at the branch.</text>
+<rect x="64" y="362" width="230" height="24" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="64" y="362" width="5" height="24" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
+<text x="28" y="379.0" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700">B3</text>
+<text x="316" y="378.0" font-size="12" fill="#666" text-anchor="start" font-weight="400">Starts after the branch.</text>
+<text x="98" y="92" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">0</text>
+<text x="110" y="92" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, a, 1,</text>
+<text x="98" y="114" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">1</text>
+<text x="110" y="114" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, b, 2,</text>
+<text x="98" y="136" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">2</text>
+<text x="110" y="136" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, c, 3,</text>
+<text x="98" y="158" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">3</text>
+<text x="110" y="158" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, d, 4,</text>
+<text x="98" y="180" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">4</text>
+<text x="110" y="180" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, i, 0,</text>
+<text x="98" y="202" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">5</text>
+<text x="110" y="202" font-size="13" fill="#666" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">Loop:</text>
+<text x="98" y="224" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">6</text>
+<text x="110" y="224" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mult, t, c, d,</text>
+<text x="98" y="246" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">7</text>
+<text x="110" y="246" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, u, t,</text>
+<text x="98" y="268" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">8</text>
+<text x="110" y="268" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">add, p, b, a,</text>
+<text x="98" y="290" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">9</text>
+<text x="110" y="290" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mult, d, b, b,</text>
+<text x="98" y="312" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">10</text>
+<text x="110" y="312" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mult, b, u, p,</text>
+<text x="98" y="334" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">11</text>
+<text x="110" y="334" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">add, i, i, 1,</text>
+<text x="98" y="356" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">12</text>
+<text x="110" y="356" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">brlt, i, 8, Loop,</text>
+<text x="98" y="378" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">13</text>
+<text x="110" y="378" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">return, , ,</text>
+<text x="20" y="424" font-size="11" fill="#666" text-anchor="start" font-weight="400">Line numbers are the ones agu-opt prints, counting from 0.</text>
+</svg>

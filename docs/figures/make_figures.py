@@ -323,9 +323,453 @@ def pipeline():
            size=11, fill=MUTED)
     s.save("pipeline.svg")
 
+# ---------------------------------------------------------------- walkthrough
+# examples/walkthrough.ir at G = 3, one figure per stage. Values come from
+# agu-opt -G 3 and from a scratch program calling src/ directly;
+# tests/test_pipeline.cpp and tests/test_sethi_ullman.cpp pin them.
+PROGRAM = ["assign, a, 1,", "assign, b, 2,", "assign, c, 3,", "assign, d, 4,", "assign, i, 0,", "Loop:",
+           "mult, t, c, d,", "assign, u, t,", "add, p, b, a,", "mult, d, b, b,", "mult, b, u, p,",
+           "add, i, i, 1,", "brlt, i, 8, Loop,", "return, , ,"]
+SPANS = {1: (0, 4), 2: (6, 12), 3: (13, 13)}  # block: first and last line
+LIVE_IN = ["", "a", "ab", "abc", "abcd", "", "abcdi", "abcit", "abciu", "abcipu", "acdipu", "abcdi", "abcdi", ""]
+WEBS = [("a1", [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12]), ("b1", [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12]),
+        ("c1", [2, 3, 4, 6, 7, 8, 9, 10, 11, 12]), ("d1", [3, 4, 6, 9, 10, 11, 12]),
+        ("i1", [4, 6, 7, 8, 9, 10, 11, 12]), ("t1", [6, 7]), ("u1", [7, 8, 9, 10]), ("p1", [8, 9, 10])]
+DEFS = {"a1": [0], "b1": [1, 10], "c1": [2], "d1": [3, 9], "i1": [4, 11], "t1": [6], "u1": [7], "p1": [8]}
+INTERFERENCE = ("a1-b1 a1-c1 a1-d1 a1-i1 a1-p1 a1-t1 a1-u1 b1-c1 b1-d1 b1-i1 b1-p1 b1-t1 b1-u1 c1-d1 "
+                "c1-i1 c1-p1 c1-t1 c1-u1 d1-i1 d1-p1 d1-u1 i1-p1 i1-t1 i1-u1 p1-u1").split()
+REG = [TEAL, PURPLE, GREEN]  # r0, r1, r2
+REG_OF = {"i": 2, "t": 1, "u": 1, "p": 0}  # variables kept in registers
+MEMORY = "abcd"
+ACCESS_GRAPH = [("a", "b", 3), ("b", "d", 3), ("c", "d", 2), ("b", "c", 1)]
+LH = 22
+CW = 7.2  # width of one monospace character at size 13
+
+
+def heading(s, title, sub):
+    s.text(20, 32, title, size=15, weight=700)
+    s.text(20, 52, sub, size=12, fill=MUTED)
+
+
+def ring(cx, cy, r, names):
+    pos = {}
+    for k, name in enumerate(names):
+        a = -math.pi / 2 + 2 * math.pi * k / len(names)
+        pos[name] = (cx + r * math.cos(a), cy + r * math.sin(a))
+    return pos
+
+
+def walk_blocks():
+    s = Svg(560, 440)
+    heading(s, "1. Basic blocks", "A block starts at the entry, at a label, or after a branch.")
+    y0 = 92
+    notes = {1: ["Starts at the entry."], 2: ["Starts at the label Loop", "and ends at the branch."],
+             3: ["Starts after the branch."]}
+    for b, (lo, hi) in SPANS.items():
+        top = y0 + lo * LH - 16
+        h = (hi - lo + 1) * LH + 2
+        s.rect(64, top, 230, h, fill=PANEL)
+        s.rect(64, top, 5, h, fill=PURPLE, rx=2)
+        mid = top + h / 2
+        s.text(28, mid + 5, f"B{b}", size=13, fill=PURPLE, weight=700)
+        for k, note in enumerate(notes[b]):
+            s.text(316, mid + 4 + 16 * k - 8 * (len(notes[b]) - 1), note, size=12, fill=MUTED)
+    for k, line in enumerate(PROGRAM):
+        y = y0 + k * LH
+        s.text(98, y, str(k), size=12, fill=MUTED, anchor="end", family=MONO)
+        s.text(110, y, line, size=13, fill=MUTED if line.endswith(":") else INK, family=MONO)
+    s.text(20, 424, "Line numbers are the ones agu-opt prints, counting from 0.", size=11, fill=MUTED)
+    s.save("walk_01_blocks.svg")
+
+
+def walk_cfg():
+    s = Svg(560, 520)
+    heading(s, "2. Control-flow graph", "An edge for every way control can leave a block.")
+    bx, bw, step = 120, 220, 17
+    tops, y = {}, 78
+    for b, (lo, hi) in SPANS.items():
+        h = 34 + (hi - lo + 1) * step
+        tops[b] = (y, h)
+        s.rect(bx, y, bw, h, fill=PANEL)
+        s.rect(bx, y, 5, h, fill=PURPLE, rx=2)
+        s.text(bx + 16, y + 22, f"B{b}", size=13, fill=PURPLE, weight=700)
+        for k in range(lo, hi + 1):
+            s.text(bx + 16, y + 42 + (k - lo) * step, PROGRAM[k], size=12, family=MONO)
+        y += h + 48
+    cx = bx + bw / 2
+    for b, label in ((1, "falls through"), (2, "brlt not taken")):
+        y1 = tops[b][0] + tops[b][1]
+        y2 = tops[b + 1][0]
+        s.arrow(cx, y1 + 3, cx, y2 - 4)
+        s.text(cx + 12, (y1 + y2) / 2 + 4, label, size=12, fill=MUTED)
+    y2, h2 = tops[2]
+    x = bx + bw
+    s.path(f"M{x + 2},{y2 + h2 - 24} C{x + 80},{y2 + h2 - 24} {x + 80},{y2 + 24} {x + 4},{y2 + 24}",
+           stroke=INK, marker=True)
+    s.text(x + 66, y2 + h2 / 2 - 4, "brlt taken", size=12, fill=MUTED)
+    s.text(x + 66, y2 + h2 / 2 + 12, "(i < 8)", size=12, fill=MUTED)
+    s.save("walk_02_cfg.svg")
+
+
+def walk_liveness():
+    names = "abcditup"
+    s = Svg(540, 470)
+    heading(s, "3. Liveness", "Variables live on entry to each line, solved to a fixed point.")
+    x0, y0, cw = 206, 104, 30
+    for j, v in enumerate(names):
+        s.text(x0 + j * cw, 82, v, size=13, weight=700, anchor="middle", family=MONO)
+    s.text(x0 + 8 * cw + 18, 82, "live", size=12, weight=700, anchor="middle")
+    for k, line in enumerate(PROGRAM):
+        y = y0 + k * LH
+        live = LIVE_IN[k]
+        if len(live) == 6:
+            s.rect(20, y - 15, 500, LH, fill="#FDEBDD", rx=3)
+        s.text(38, y, str(k), size=12, fill=MUTED, anchor="end", family=MONO)
+        s.text(48, y, line, size=12, fill=MUTED if line.endswith(":") else INK, family=MONO)
+        for j, v in enumerate(names):
+            if v in live:
+                s.add(f'<circle cx="{x0 + j * cw}" cy="{y - 4}" r="6" fill="{PURPLE}"/>')
+        if not line.endswith(":"):
+            s.text(x0 + 8 * cw + 18, y, str(len(live)), size=12, anchor="middle", weight=700 if len(live) == 6 else 400)
+    s.text(20, 434, "Six variables are live on entry to lines 9 and 10, twice the G = 3 registers,", size=12, fill=MUTED)
+    s.text(20, 452, "so some must live in memory.", size=12, fill=MUTED)
+    s.save("walk_03_liveness.svg")
+
+
+def walk_webs():
+    s = Svg(560, 400)
+    heading(s, "4. Webs", "A web joins the definitions and uses of a variable that reach each other.")
+    x0, y0, cw, rh = 70, 104, 32, 28
+    s.rect(x0 + 5 * cw, 70, cw, y0 + len(WEBS) * rh - 74, fill=PANEL, rx=0)
+    for k in range(14):
+        s.text(x0 + k * cw + cw / 2, 86, "L" if k == 5 else str(k), size=11, fill=MUTED, anchor="middle", family=MONO)
+    for r, (name, lines) in enumerate(WEBS):
+        y = y0 + r * rh
+        s.text(x0 - 12, y + 12, name, size=13, weight=700, anchor="end", family=MONO)
+        for k in lines:
+            fill = PURPLE if k in DEFS[name] else "#D9CFEA"
+            s.rect(x0 + k * cw, y, cw, 16, fill=fill, rx=0)
+    y = y0 + len(WEBS) * rh + 12
+    s.rect(x0, y, 14, 12, fill=PURPLE, rx=0)
+    s.text(x0 + 20, y + 11, "defined", size=12, fill=MUTED)
+    s.rect(x0 + 90, y, 14, 12, fill="#D9CFEA", rx=0)
+    s.text(x0 + 110, y + 11, "live", size=12, fill=MUTED)
+    s.text(x0 + 160, y + 11, "L = the label line, never live", size=12, fill=MUTED)
+    s.text(20, y + 40, "b, d and i are each defined twice. Both definitions reach the same uses around", size=12, fill=MUTED)
+    s.text(20, y + 58, "the loop, so each variable forms one web.", size=12, fill=MUTED)
+    s.save("walk_04_webs.svg")
+
+
+def walk_interference():
+    s = Svg(620, 390)
+    heading(s, "5. Interference", "Two webs interfere when they are live in the same IN or OUT set.")
+    pos = ring(190, 222, 120, [w for w, _ in WEBS])
+    for e in INTERFERENCE:
+        u, v = e.split("-")
+        s.line(*pos[u], *pos[v], stroke=LINE, sw=1.2)
+    for name, (x, y) in pos.items():
+        s.node(x, y, name, r=17, size=12)
+    x = 360
+    s.text(x, 140, "25 edges among 8 webs.", size=13, weight=700)
+    s.text(x, 170, "Only three pairs never meet:", size=12, fill=MUTED)
+    s.text(x, 190, "t1-d1, t1-u1, t1-p1", size=12, family=MONO)
+    s.text(x, 222, "t1 and u1 never live together,", size=12, fill=MUTED)
+    s.text(x, 240, "so the copy u = t can be merged.", size=12, fill=MUTED)
+    s.save("walk_05_interference.svg")
+
+
+def walk_coalescing():
+    s = Svg(820, 320)
+    heading(s, "6. Coalescing", "The copy u = t on line 7, with k = G = 3 colors.")
+    s.rect(16, 70, 250, 234)
+    s.text(30, 94, "The copy", weight=700)
+    t, u = (80, 160), (200, 160)
+    s.path(f"M{t[0]},{t[1] - 18} C{t[0] + 20},{t[1] - 70} {u[0] - 20},{u[1] - 70} {u[0]},{u[1] - 18}",
+           stroke=PURPLE, sw=2, dash="6 4")
+    s.node(*t, "t1", fill=PURPLE, stroke=PURPLE, color="#fff", r=17, size=12)
+    s.node(*u, "u1", fill=PURPLE, stroke=PURPLE, color="#fff", r=17, size=12)
+    s.text(30, 216, "t1 touches  a1 b1 c1 i1", size=12, family=MONO)
+    s.text(30, 236, "u1 touches  a1 b1 c1 d1 i1 p1", size=12, family=MONO)
+    s.text(30, 266, "Every one of those neighbors", size=11, fill=MUTED)
+    s.text(30, 282, "has degree 6 or 7.", size=11, fill=MUTED)
+
+    s.rect(280, 70, 260, 234)
+    s.text(294, 94, "Is merging safe?", weight=700)
+    s.text(294, 124, "Briggs's test", size=13, weight=600)
+    s.text(294, 144, "The merged node would have 6", size=11, fill=MUTED)
+    s.text(294, 160, "neighbors of degree ≥ 3; it allows < 3.", size=11, fill=MUTED)
+    s.text(294, 180, "Refuse", size=13, fill=ORANGE, weight=700)
+    s.text(294, 212, "George's test, t1 into u1", size=13, weight=600)
+    s.text(294, 232, "Each neighbor of t1 already", size=11, fill=MUTED)
+    s.text(294, 248, "interferes with u1.", size=11, fill=MUTED)
+    s.text(294, 268, "Merge", size=13, fill=GREEN, weight=700)
+    s.text(294, 290, "(u1 into t1 fails: d1 and p1 miss t1.)", size=11, fill=MUTED)
+
+    s.rect(554, 70, 250, 234)
+    s.text(568, 94, "After merging", weight=700)
+    cx, cy = 679, 178
+    around = ring(cx, cy, 62, ["a1", "b1", "c1", "d1", "i1", "p1"])
+    for x, y in around.values():
+        s.line(cx, cy, x, y, stroke=LINE, sw=1.2)
+    for name, (x, y) in around.items():
+        s.node(x, y, name, r=14, size=11)
+    s.node(cx, cy, "t1u1", fill=PURPLE, stroke=PURPLE, color="#fff", r=21, size=11)
+    s.text(568, 270, "One register holds t and u, and", size=11, fill=MUTED)
+    s.text(568, 286, "the copy needs no instruction.", size=11, fill=MUTED)
+    s.save("walk_06_coalescing.svg")
+
+
+def walk_allocation():
+    s = Svg(700, 420)
+    heading(s, "7. Register allocation", "Briggs optimistic coloring of the 7 classes, k = 3.")
+    classes = ["a1", "b1", "c1", "d1", "i1", "t1u1", "p1"]
+    color = {"a1": -1, "b1": -1, "c1": -1, "d1": -1, "i1": 2, "t1u1": 1, "p1": 0}
+    x = 20
+    for c in range(3):
+        s.add(f'<circle cx="{x + 6}" cy="{76}" r="6" fill="{REG[c]}"/>')
+        s.text(x + 16, 80, f"r{c}", size=12, fill=MUTED)
+        x += 50
+    s.add(f'<circle cx="{x + 6}" cy="{76}" r="6" fill="#fff" stroke="{ORANGE}" stroke-width="1.5"/>')
+    s.text(x + 16, 80, "spilled to memory", size=12, fill=MUTED)
+    pos = ring(190, 248, 120, classes)
+    for i, a in enumerate(classes):
+        for b in classes[i + 1:]:
+            s.line(*pos[a], *pos[b], stroke=LINE, sw=1.2)  # every class touches every other
+    for name, (px, py) in pos.items():
+        c = color[name]
+        r = 21 if len(name) > 2 else 17
+        if c < 0:
+            s.node(px, py, name, fill="#fff", stroke=ORANGE, color=ORANGE, r=r, size=11 if r > 17 else 12)
+        else:
+            s.node(px, py, name, fill=REG[c], stroke=REG[c], color="#fff", r=r, size=11 if r > 17 else 12)
+    x = 370
+    s.text(x, 120, "Every class touches all 6 others, so", size=12, fill=MUTED)
+    s.text(x, 138, "nothing simplifies with 3 colors.", size=12, fill=MUTED)
+    s.text(x, 170, "Push order", size=13, weight=700)
+    pushes = [("a1", "optimistic"), ("b1", "optimistic"), ("c1", "optimistic"), ("d1", "optimistic"),
+              ("i1", "degree 2 < 3"), ("t1u1", "degree 1 < 3"), ("p1", "degree 0 < 3")]
+    for k, (name, why) in enumerate(pushes):
+        s.text(x, 192 + 18 * k, name, size=12, family=MONO, weight=600)
+        s.text(x + 50, 192 + 18 * k, why, size=12, fill=MUTED)
+    s.text(x, 336, "Pop and color, last pushed first", size=13, weight=700)
+    s.text(x, 358, "p1 r0, t1u1 r1, i1 r2", size=12, family=MONO)
+    s.text(x, 378, "d1 c1 b1 a1: no color left, spill", size=12, family=MONO)
+    s.save("walk_07_allocation.svg")
+
+
+def walk_sethi_ullman():
+    s = Svg(640, 420)
+    heading(s, "8. Sethi-Ullman ordering (not run by the pipeline)", "b = u * p, where p = b + a is used once and folds into the tree.")
+
+    def tree(cx, left_first):
+        root, l, r = (cx, 134), (cx - 70, 204), (cx + 70, 204)
+        plus, leaf_u = (l, r) if left_first else (r, l)
+        b, a = (plus[0] - 40, 272), (plus[0] + 40, 272)
+        for p, q in ((root, l), (root, r), (plus, b), (plus, a)):
+            s.line(*p, *q, stroke=INK)
+        labels = {True: (1, 1, 1, 0, 0), False: (2, 1, 1, 0, 1)}[left_first]  # *, +, b, a, u
+        for (x, y), name, lab in ((root, "*", labels[0]), (plus, "+", labels[1]), (b, "b", labels[2]),
+                                  (a, "a", labels[3]), (leaf_u, "u", labels[4])):
+            s.node(x, y, name, r=16)
+            s.badge(x + 20, y - 14, str(lab), TEAL)
+
+    s.rect(16, 70, 290, 236)
+    s.text(30, 92, "Before: needs 2 registers", weight=700)
+    tree(161, False)
+    s.rect(334, 70, 290, 236)
+    s.text(348, 92, "After one swap: needs 1", weight=700)
+    tree(479, True)
+    s.text(20, 330, "Badge = label. A leaf is 1 on the left and 0 on the right, where it can be used", size=12, fill=MUTED)
+    s.text(20, 348, "from memory. An inner node takes the larger label, or one more on a tie.", size=12, fill=MUTED)
+    s.add(f'<rect x="16" y="362" width="608" height="46" rx="6" fill="none" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="5 4"/>')
+    s.text(30, 381, "Implemented and tested (tests/test_sethi_ullman.cpp), but agu-opt does not run it:", size=12)
+    s.text(30, 399, "the pipeline keeps p as its own web instead of folding it into b's tree.", size=12)
+    s.save("walk_08_sethi_ullman.svg")
+
+
+def accesses(line):
+    tok = [t.strip() for t in line.split(",")]
+    op = tok[0]
+    if op in ("assign", "add", "sub", "mult"):
+        dst, srcs = tok[1], tok[2:]
+    elif op.startswith("br"):
+        dst, srcs = "", tok[1:3]
+    else:
+        return []
+    return [x for x in srcs if x in MEMORY and x] + ([dst] if dst in MEMORY and dst else [])
+
+
+def walk_sequence():
+    s = Svg(600, 520)
+    heading(s, "9. Access sequence", "Memory variables in access order: sources first, then the result.")
+    y0, xc = 92, 64
+    for k, line in enumerate(PROGRAM):
+        y = y0 + k * LH
+        s.text(xc - 12, y, str(k), size=12, fill=MUTED, anchor="end", family=MONO)
+        if line.endswith(":"):
+            s.text(xc, y, line, size=13, fill=MUTED, family=MONO)
+            continue
+        x = xc
+        for t in [t for t in line.split(",")][:-1]:
+            t = t.strip()
+            if t in MEMORY and t:
+                fill, weight = ORANGE, 700
+            elif t in REG_OF:
+                fill, weight = REG[REG_OF[t]], 700
+            else:
+                fill, weight = INK, 400
+            s.text(x, y, t + ",", size=13, fill=fill, weight=weight, family=MONO)
+            x += CW * (len(t) + 2)
+        s.text(300, y, " ".join(accesses(line)), size=13, fill=ORANGE, weight=700, family=MONO)
+    seq = {b: [v for k in range(lo, hi + 1) for v in accesses(PROGRAM[k])] for b, (lo, hi) in SPANS.items()}
+    assert "".join(seq[1]) == "abcd" and "".join(seq[2]) == "cdbabbdb" and not seq[3]
+    y = y0 + 14 * LH + 8
+    for b in (1, 2):
+        s.text(20, y, f"B{b}", size=13, fill=PURPLE, weight=700)
+        s.text(64, y, " ".join(seq[b]), size=13, fill=ORANGE, weight=700, family=MONO)
+        y += 22
+    s.text(20, y + 10, "Orange: in memory (a b c d). Colored: in a register, so not accessed", size=12, fill=MUTED)
+    s.text(20, y + 28, "(p r0, t and u r1, i r2). B3 accesses nothing.", size=12, fill=MUTED)
+    s.save("walk_09_sequence.svg")
+
+
+GRAPH_POS = {"a": (110, 120), "b": (290, 120), "c": (110, 290), "d": (290, 290)}
+
+
+def access_edges(s, style):
+    for u, v, w in ACCESS_GRAPH:
+        (x1, y1), (x2, y2) = GRAPH_POS[u], GRAPH_POS[v]
+        stroke, sw, dash = style(u, v)
+        s.line(x1, y1, x2, y2, stroke=stroke, sw=sw, dash=dash)
+        weight_label(s, (x1 + x2) / 2, (y1 + y2) / 2, w, INK)
+    for name, (x, y) in GRAPH_POS.items():
+        s.node(x, y, name, fill="#fff", stroke=ORANGE, color=ORANGE, r=18)
+
+
+def walk_access_graph():
+    s = Svg(620, 340)
+    heading(s, "10. Access graph", "One node per memory variable.")
+    access_edges(s, lambda u, v: (INK, 1.5, None))
+    x = 360
+    s.text(x, 140, "Weight: how often two variables", size=12, fill=MUTED)
+    s.text(x, 158, "are accessed back to back", size=12, fill=MUTED)
+    s.text(x, 176, "within one block.", size=12, fill=MUTED)
+    s.text(x, 208, "a-b 3, b-d 3, c-d 2, b-c 1", size=12, family=MONO)
+    s.text(x, 240, "b b on line 9 needs no move.", size=12, fill=MUTED)
+    s.save("walk_10_access_graph.svg")
+
+
+def walk_path_cover():
+    s = Svg(660, 340)
+    heading(s, "11. Greedy path cover", "Heaviest edge first; skip one that branches a path or closes a cycle.")
+    taken = {("a", "b"): 1, ("b", "d"): 2, ("c", "d"): 3}
+    access_edges(s, lambda u, v: (TEAL, 4, None) if (u, v) in taken else (LINE, 1.5, "5 4"))
+    for (u, v), k in taken.items():
+        (x1, y1), (x2, y2) = GRAPH_POS[u], GRAPH_POS[v]
+        dx, dy = (0, -22) if y1 == y2 else (30, 0)
+        s.badge((x1 + x2) / 2 + dx, (y1 + y2) / 2 + dy, str(k), TEAL)
+    x = 360
+    steps = [("1", "a-b 3", "take", TEAL), ("2", "b-d 3", "take", TEAL), ("3", "c-d 2", "take", TEAL),
+             ("4", "b-c 1", "skip: b already has two", MUTED)]
+    for k, (n, e, what, c) in enumerate(steps):
+        y = 110 + 24 * k
+        s.badge(x + 9, y - 4, n, c)
+        s.text(x + 26, y, e, size=12, family=MONO, weight=600)
+        s.text(x + 86, y, what, size=12, fill=c if c == MUTED else INK)
+    s.text(x, 222, "a-b and b-d tie at 3. The edge with less", size=12, fill=MUTED)
+    s.text(x, 240, "weight around it goes first: T(a-b) = 10,", size=12, fill=MUTED)
+    s.text(x, 258, "T(b-d) = 12 (Leupers & Marwedel).", size=12, fill=MUTED)
+    s.text(x, 290, "Path a-b-d-c, layout a b d c.", size=13, weight=700)
+    s.save("walk_11_path_cover.svg")
+
+
+def walk_layout_cost():
+    s = Svg(640, 380)
+    heading(s, "12. Layout and cost", "One address register, R = 1: neighbors are free, farther pairs pay their weight.")
+
+    def row(y, label, layout, cost):
+        pos = {v: k for k, v in enumerate(layout)}
+        x0, step = 160, 80
+        s.text(20, y + 5, label, size=13, weight=700)
+        for u, v, w in ACCESS_GRAPH:
+            a, b = sorted((pos[u], pos[v]))
+            far = b - a > 1
+            xa, xb = x0 + a * step, x0 + b * step
+            h = 30 if not far else 30 + 50 * (b - a - 1)  # far arcs rise above the free ones
+            s.path(f"M{xa},{y - 16} C{xa},{y - 16 - h} {xb},{y - 16 - h} {xb},{y - 16}",
+                   stroke=ORANGE if far else LINE, sw=2.5 if far else 1.5)
+            weight_label(s, (xa + xb) / 2, y - 16 - 0.75 * h, w, ORANGE if far else MUTED)
+        for k, v in enumerate(layout):
+            s.rect(x0 + k * step - 22, y - 14, 44, 30, fill="#fff", stroke=ORANGE, sw=1.5, rx=4)
+            s.text(x0 + k * step, y + 6, v, size=14, fill=ORANGE, weight=700, anchor="middle", family=MONO)
+        s.text(500, y + 5, f"cost {cost}", size=14, weight=700, fill=ORANGE if cost > 1 else GREEN)
+
+    row(180, "First use", "abcd", 3)
+    row(310, "Greedy", "abdc", 1)
+    s.text(20, 358, "Brute force over all 24 layouts finds nothing below 1, so greedy is optimal here.",
+           size=12, fill=MUTED)
+    s.save("walk_12_layout_cost.svg")
+
+
+# The AR walk printed by the scratch program, per layout.
+CODE = {
+    "first use": ["LDAR AR, &a", "B1:", "a *(AR)+", "b *(AR)+", "c *(AR)+", "d *(AR)-", "B2:", "c *(AR)+",
+                  "d *(AR)", "SBAR AR, 2", "b *(AR)-", "a *(AR)+", "b *(AR)", "b *(AR)", "ADAR AR, 2", "d *(AR)",
+                  "SBAR AR, 2", "b *(AR)+"],
+    "greedy": ["LDAR AR, &a", "B1:", "a *(AR)+", "b *(AR)", "ADAR AR, 2", "c *(AR)-", "d *(AR)+", "B2:",
+               "c *(AR)-", "d *(AR)-", "b *(AR)-", "a *(AR)+", "b *(AR)", "b *(AR)+", "d *(AR)-", "b *(AR)",
+               "ADAR AR, 2 back edge"],
+}
+
+
+def walk_address_code():
+    s = Svg(640, 520)
+    heading(s, "13. Address code", "Each access moves the AR by at most 1 for free; a longer move costs an ADAR or SBAR.")
+    lh = 19
+    for col, (name, layout) in enumerate((("first use", "a b c d"), ("greedy", "a b d c"))):
+        x = 30 + col * 310
+        s.text(x, 86, name, size=13, weight=700)
+        s.text(x + 80, 86, layout, size=13, fill=ORANGE, weight=700, family=MONO)
+        for k, line in enumerate(CODE[name]):
+            y = 112 + k * lh
+            if line.endswith(":"):
+                s.text(x, y, line, size=12, fill=PURPLE, weight=700, family=MONO)
+            elif line.endswith("back edge"):
+                s.add(f'<rect x="{x + 12}" y="{y - 13}" width="100" height="18" rx="3" fill="none" '
+                      f'stroke="{MUTED}" stroke-width="1.2" stroke-dasharray="4 3"/>')
+                s.text(x + 18, y, "ADAR AR, 2", size=12, fill=MUTED, family=MONO)
+                s.text(x + 122, y, "to c at the loop head;", size=11, fill=MUTED)
+                s.text(x + 122, y + 15, "the model does not count it", size=11, fill=MUTED)
+            elif line.startswith(("ADAR", "SBAR")):
+                s.rect(x + 12, y - 13, 100, 18, fill="#FDEBDD", rx=3)
+                s.text(x + 18, y, line, size=12, fill=ORANGE, weight=700, family=MONO)
+            elif line.startswith("LDAR"):
+                s.text(x, y, line, size=12, family=MONO)
+            else:
+                v, mode = line.split(" ")
+                s.text(x + 18, y, v, size=12, fill=ORANGE, weight=700, family=MONO)
+                s.text(x + 40, y, mode, size=12, family=MONO)
+    s.text(20, 474, "ADAR and SBAR inside blocks: 3 and 1, equal to each layout's cost. With the back edge,", size=12, fill=MUTED)
+    s.text(20, 492, "the greedy code has 2 against 3, and each loop iteration runs 1 against 3.", size=12, fill=MUTED)
+    s.save("walk_13_address_code.svg")
+
+
 pipeline()
 offset_assignment()
 optimistic_coloring()
 sethi_ullman()
 coalescing()
+walk_blocks()
+walk_cfg()
+walk_liveness()
+walk_webs()
+walk_interference()
+walk_coalescing()
+walk_allocation()
+walk_sethi_ullman()
+walk_sequence()
+walk_access_graph()
+walk_path_cover()
+walk_layout_cost()
+walk_address_code()
 print("ok")

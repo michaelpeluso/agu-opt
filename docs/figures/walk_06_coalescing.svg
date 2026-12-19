@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" width="820" height="320" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="820" height="320" fill="#fff"/>
+<text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">6. Coalescing</text>
+<text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">The copy u = t on line 7, with k = G = 3 colors.</text>
+<rect x="16" y="70" width="250" height="234" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<text x="30" y="94" font-size="13" fill="#222" text-anchor="start" font-weight="700">The copy</text>
+<path d="M80,142 C100,90 180,90 200,142" stroke="#7B5EA7" stroke-width="2" fill="none" stroke-dasharray="6 4"/>
+<circle cx="80" cy="160" r="17" fill="#7B5EA7" stroke="#7B5EA7" stroke-width="1.5"/>
+<text x="80" y="164.32" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">t1</text>
+<circle cx="200" cy="160" r="17" fill="#7B5EA7" stroke="#7B5EA7" stroke-width="1.5"/>
+<text x="200" y="164.32" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">u1</text>
+<text x="30" y="216" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">t1 touches  a1 b1 c1 i1</text>
+<text x="30" y="236" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">u1 touches  a1 b1 c1 d1 i1 p1</text>
+<text x="30" y="266" font-size="11" fill="#666" text-anchor="start" font-weight="400">Every one of those neighbors</text>
+<text x="30" y="282" font-size="11" fill="#666" text-anchor="start" font-weight="400">has degree 6 or 7.</text>
+<rect x="280" y="70" width="260" height="234" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<text x="294" y="94" font-size="13" fill="#222" text-anchor="start" font-weight="700">Is merging safe?</text>
+<text x="294" y="124" font-size="13" fill="#222" text-anchor="start" font-weight="600">Briggs's test</text>
+<text x="294" y="144" font-size="11" fill="#666" text-anchor="start" font-weight="400">The merged node would have 6</text>
+<text x="294" y="160" font-size="11" fill="#666" text-anchor="start" font-weight="400">neighbors of degree ≥ 3; it allows &lt; 3.</text>
+<text x="294" y="180" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700">Refuse</text>
+<text x="294" y="212" font-size="13" fill="#222" text-anchor="start" font-weight="600">George's test, t1 into u1</text>
+<text x="294" y="232" font-size="11" fill="#666" text-anchor="start" font-weight="400">Each neighbor of t1 already</text>
+<text x="294" y="248" font-size="11" fill="#666" text-anchor="start" font-weight="400">interferes with u1.</text>
+<text x="294" y="268" font-size="13" fill="#3FA34D" text-anchor="start" font-weight="700">Merge</text>
+<text x="294" y="290" font-size="11" fill="#666" text-anchor="start" font-weight="400">(u1 into t1 fails: d1 and p1 miss t1.)</text>
+<rect x="554" y="70" width="250" height="234" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<text x="568" y="94" font-size="13" fill="#222" text-anchor="start" font-weight="700">After merging</text>
+<line x1="679" y1="178" x2="679.0" y2="116.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="679" y1="178" x2="732.6935750346352" y2="147.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="679" y1="178" x2="732.6935750346352" y2="209.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="679" y1="178" x2="679.0" y2="240.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="679" y1="178" x2="625.3064249653648" y2="209.00000000000003" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="679" y1="178" x2="625.3064249653648" y2="147.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<circle cx="679.0" cy="116.0" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="679.0" y="119.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">a1</text>
+<circle cx="732.6935750346352" cy="147.0" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="732.6935750346352" y="150.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">b1</text>
+<circle cx="732.6935750346352" cy="209.0" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="732.6935750346352" y="212.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">c1</text>
+<circle cx="679.0" cy="240.0" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="679.0" y="243.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">d1</text>
+<circle cx="625.3064249653648" cy="209.00000000000003" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="625.3064249653648" y="212.96000000000004" font-size="11" fill="#222" text-anchor="middle" font-weight="600">i1</text>
+<circle cx="625.3064249653648" cy="147.0" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="625.3064249653648" y="150.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">p1</text>
+<circle cx="679" cy="178" r="21" fill="#7B5EA7" stroke="#7B5EA7" stroke-width="1.5"/>
+<text x="679" y="181.96" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">t1u1</text>
+<text x="568" y="270" font-size="11" fill="#666" text-anchor="start" font-weight="400">One register holds t and u, and</text>
+<text x="568" y="286" font-size="11" fill="#666" text-anchor="start" font-weight="400">the copy needs no instruction.</text>
+</svg>

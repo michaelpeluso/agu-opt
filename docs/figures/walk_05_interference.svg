@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 390" width="620" height="390" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="620" height="390" fill="#fff"/>
+<text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">5. Interference</text>
+<text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">Two webs interfere when they are live in the same IN or OUT set.</text>
+<line x1="190.0" y1="102.0" x2="274.8528137423857" y2="137.1471862576143" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="190.0" y1="102.0" x2="310.0" y2="222.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="190.0" y1="102.0" x2="274.8528137423857" y2="306.8528137423857" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="190.0" y1="102.0" x2="190.0" y2="342.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="190.0" y1="102.0" x2="105.14718625761428" y2="137.1471862576143" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="190.0" y1="102.0" x2="105.14718625761431" y2="306.8528137423857" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="190.0" y1="102.0" x2="70.0" y2="222.00000000000003" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="274.8528137423857" y1="137.1471862576143" x2="310.0" y2="222.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="274.8528137423857" y1="137.1471862576143" x2="274.8528137423857" y2="306.8528137423857" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="274.8528137423857" y1="137.1471862576143" x2="190.0" y2="342.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="274.8528137423857" y1="137.1471862576143" x2="105.14718625761428" y2="137.1471862576143" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="274.8528137423857" y1="137.1471862576143" x2="105.14718625761431" y2="306.8528137423857" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="274.8528137423857" y1="137.1471862576143" x2="70.0" y2="222.00000000000003" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="310.0" y1="222.0" x2="274.8528137423857" y2="306.8528137423857" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="310.0" y1="222.0" x2="190.0" y2="342.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="310.0" y1="222.0" x2="105.14718625761428" y2="137.1471862576143" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="310.0" y1="222.0" x2="105.14718625761431" y2="306.8528137423857" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="310.0" y1="222.0" x2="70.0" y2="222.00000000000003" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="274.8528137423857" y1="306.8528137423857" x2="190.0" y2="342.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="274.8528137423857" y1="306.8528137423857" x2="105.14718625761428" y2="137.1471862576143" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="274.8528137423857" y1="306.8528137423857" x2="70.0" y2="222.00000000000003" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="190.0" y1="342.0" x2="105.14718625761428" y2="137.1471862576143" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="190.0" y1="342.0" x2="105.14718625761431" y2="306.8528137423857" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="190.0" y1="342.0" x2="70.0" y2="222.00000000000003" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<line x1="105.14718625761428" y1="137.1471862576143" x2="70.0" y2="222.00000000000003" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
+<circle cx="190.0" cy="102.0" r="17" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="190.0" y="106.32" font-size="12" fill="#222" text-anchor="middle" font-weight="600">a1</text>
+<circle cx="274.8528137423857" cy="137.1471862576143" r="17" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="274.8528137423857" y="141.4671862576143" font-size="12" fill="#222" text-anchor="middle" font-weight="600">b1</text>
+<circle cx="310.0" cy="222.0" r="17" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="310.0" y="226.32" font-size="12" fill="#222" text-anchor="middle" font-weight="600">c1</text>
+<circle cx="274.8528137423857" cy="306.8528137423857" r="17" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="274.8528137423857" y="311.1728137423857" font-size="12" fill="#222" text-anchor="middle" font-weight="600">d1</text>
+<circle cx="190.0" cy="342.0" r="17" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="190.0" y="346.32" font-size="12" fill="#222" text-anchor="middle" font-weight="600">i1</text>
+<circle cx="105.14718625761431" cy="306.8528137423857" r="17" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="105.14718625761431" y="311.1728137423857" font-size="12" fill="#222" text-anchor="middle" font-weight="600">t1</text>
+<circle cx="70.0" cy="222.00000000000003" r="17" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="70.0" y="226.32000000000002" font-size="12" fill="#222" text-anchor="middle" font-weight="600">u1</text>
+<circle cx="105.14718625761428" cy="137.1471862576143" r="17" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="105.14718625761428" y="141.4671862576143" font-size="12" fill="#222" text-anchor="middle" font-weight="600">p1</text>
+<text x="360" y="140" font-size="13" fill="#222" text-anchor="start" font-weight="700">25 edges among 8 webs.</text>
+<text x="360" y="170" font-size="12" fill="#666" text-anchor="start" font-weight="400">Only three pairs never meet:</text>
+<text x="360" y="190" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">t1-d1, t1-u1, t1-p1</text>
+<text x="360" y="222" font-size="12" fill="#666" text-anchor="start" font-weight="400">t1 and u1 never live together,</text>
+<text x="360" y="240" font-size="12" fill="#666" text-anchor="start" font-weight="400">so the copy u = t can be merged.</text>
+</svg>

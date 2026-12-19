@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 520" width="600" height="520" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="600" height="520" fill="#fff"/>
+<text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">9. Access sequence</text>
+<text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">Memory variables in access order: sources first, then the result.</text>
+<text x="52" y="92" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">0</text>
+<text x="64" y="92" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign,</text>
+<text x="121.6" y="92" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">a,</text>
+<text x="143.2" y="92" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">1,</text>
+<text x="300" y="92" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">a</text>
+<text x="52" y="114" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">1</text>
+<text x="64" y="114" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign,</text>
+<text x="121.6" y="114" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">b,</text>
+<text x="143.2" y="114" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">2,</text>
+<text x="300" y="114" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">b</text>
+<text x="52" y="136" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">2</text>
+<text x="64" y="136" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign,</text>
+<text x="121.6" y="136" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">c,</text>
+<text x="143.2" y="136" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">3,</text>
+<text x="300" y="136" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">c</text>
+<text x="52" y="158" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">3</text>
+<text x="64" y="158" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign,</text>
+<text x="121.6" y="158" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">d,</text>
+<text x="143.2" y="158" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">4,</text>
+<text x="300" y="158" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">d</text>
+<text x="52" y="180" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">4</text>
+<text x="64" y="180" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign,</text>
+<text x="121.6" y="180" font-size="13" fill="#3FA34D" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">i,</text>
+<text x="143.2" y="180" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">0,</text>
+<text x="300" y="180" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace"></text>
+<text x="52" y="202" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">5</text>
+<text x="64" y="202" font-size="13" fill="#666" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">Loop:</text>
+<text x="52" y="224" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">6</text>
+<text x="64" y="224" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mult,</text>
+<text x="107.2" y="224" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">t,</text>
+<text x="128.8" y="224" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">c,</text>
+<text x="150.4" y="224" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">d,</text>
+<text x="300" y="224" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">c d</text>
+<text x="52" y="246" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">7</text>
+<text x="64" y="246" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign,</text>
+<text x="121.6" y="246" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">u,</text>
+<text x="143.2" y="246" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">t,</text>
+<text x="300" y="246" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace"></text>
+<text x="52" y="268" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">8</text>
+<text x="64" y="268" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">add,</text>
+<text x="100.0" y="268" font-size="13" fill="#1E9E95" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">p,</text>
+<text x="121.6" y="268" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">b,</text>
+<text x="143.2" y="268" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">a,</text>
+<text x="300" y="268" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">b a</text>
+<text x="52" y="290" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">9</text>
+<text x="64" y="290" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mult,</text>
+<text x="107.2" y="290" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">d,</text>
+<text x="128.8" y="290" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">b,</text>
+<text x="150.4" y="290" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">b,</text>
+<text x="300" y="290" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">b b d</text>
+<text x="52" y="312" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">10</text>
+<text x="64" y="312" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mult,</text>
+<text x="107.2" y="312" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">b,</text>
+<text x="128.8" y="312" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">u,</text>
+<text x="150.4" y="312" font-size="13" fill="#1E9E95" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">p,</text>
+<text x="300" y="312" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">b</text>
+<text x="52" y="334" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">11</text>
+<text x="64" y="334" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">add,</text>
+<text x="100.0" y="334" font-size="13" fill="#3FA34D" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">i,</text>
+<text x="121.6" y="334" font-size="13" fill="#3FA34D" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">i,</text>
+<text x="143.2" y="334" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">1,</text>
+<text x="300" y="334" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace"></text>
+<text x="52" y="356" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">12</text>
+<text x="64" y="356" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">brlt,</text>
+<text x="107.2" y="356" font-size="13" fill="#3FA34D" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">i,</text>
+<text x="128.8" y="356" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">8,</text>
+<text x="150.4" y="356" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">Loop,</text>
+<text x="300" y="356" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace"></text>
+<text x="52" y="378" font-size="12" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">13</text>
+<text x="64" y="378" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">return,</text>
+<text x="121.6" y="378" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">,</text>
+<text x="136.0" y="378" font-size="13" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">,</text>
+<text x="300" y="378" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace"></text>
+<text x="20" y="408" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700">B1</text>
+<text x="64" y="408" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">a b c d</text>
+<text x="20" y="430" font-size="13" fill="#7B5EA7" text-anchor="start" font-weight="700">B2</text>
+<text x="64" y="430" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">c d b a b b d b</text>
+<text x="20" y="462" font-size="12" fill="#666" text-anchor="start" font-weight="400">Orange: in memory (a b c d). Colored: in a register, so not accessed</text>
+<text x="20" y="480" font-size="12" fill="#666" text-anchor="start" font-weight="400">(p r0, t and u r1, i r2). B3 accesses nothing.</text>
+</svg>
