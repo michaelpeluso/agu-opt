@@ -19,6 +19,22 @@ load or store can step it to a nearby address in the same instruction, for free.
 Any other change to the AR costs an extra instruction. Typical parts have several
 ARs: 4 on the ADSP-210x and 8 on the TMS320C2x (Leupers & Marwedel).
 
+Stepping the AR by one slot is called auto-increment or auto-decrement. The
+notation below, used in the walkthrough, follows Jünger & Mallach, Table 1, with
+variables a, b, c in consecutive memory slots:
+
+```
+LDAR AR, &a    AR = a                        1 instruction
+LOAD *(AR)+    ACC = a, then AR = b          free (auto-increment)
+ADD  *(AR)-    ACC += b, then AR = a         free (auto-decrement)
+SUB  *(AR)     ACC -= a, AR stays            free
+ADAR AR, 2     AR = c                        1 instruction
+SBAR AR, 2     AR = a                        1 instruction
+```
+
+With R = 1, a one-slot step rides along with the access, but any longer jump
+needs its own ADAR or SBAR.
+
 The order of variables in the stack frame therefore decides how many address
 instructions a program needs. Offset assignment chooses that order:
 
