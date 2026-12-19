@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 440" width="840" height="440" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="840" height="440" fill="#fff"/>
+<rect x="20" y="16" width="12" height="12" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
+<text x="38" y="27" font-size="12" fill="#666" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">src/ir</text>
+<rect x="117.2" y="16" width="12" height="12" rx="2" fill="#1E9E95" stroke="none" stroke-width="1"/>
+<text x="135.2" y="27" font-size="12" fill="#666" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">src/algorithms</text>
+<rect x="272.0" y="16" width="12" height="12" rx="2" fill="#E8762C" stroke="none" stroke-width="1"/>
+<text x="290.0" y="27" font-size="12" fill="#666" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">src/model</text>
+<rect x="390.8" y="16" width="12" height="12" rx="2" fill="#666" stroke="none" stroke-width="1"/>
+<text x="408.8" y="27" font-size="12" fill="#666" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">src/pipeline</text>
+<rect x="20" y="52" width="186" height="84" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="20" y="52" width="5" height="84" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
+<circle cx="42" cy="72" r="9" fill="#7B5EA7"/>
+<text x="42" y="76" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">1</text>
+<text x="58" y="77" font-size="13" fill="#222" text-anchor="start" font-weight="700">Read</text>
+<text x="36" y="102" font-size="11" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">ir::read_*</text>
+<text x="36" y="122" font-size="11" fill="#666" text-anchor="start" font-weight="400">.c via clang -O0, or .ir</text>
+<line x1="209" y1="94.0" x2="226" y2="94.0" stroke="#222" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="230" y="52" width="186" height="84" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="230" y="52" width="5" height="84" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
+<circle cx="252" cy="72" r="9" fill="#7B5EA7"/>
+<text x="252" y="76" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">2</text>
+<text x="268" y="77" font-size="13" fill="#222" text-anchor="start" font-weight="700">Basic blocks, CFG</text>
+<text x="246" y="102" font-size="11" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">ir::basic_blocks</text>
+<text x="246" y="122" font-size="11" fill="#666" text-anchor="start" font-weight="400">blocks and their edges</text>
+<line x1="419" y1="94.0" x2="436" y2="94.0" stroke="#222" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="440" y="52" width="186" height="84" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="440" y="52" width="5" height="84" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
+<circle cx="462" cy="72" r="9" fill="#7B5EA7"/>
+<text x="462" y="76" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">3</text>
+<text x="478" y="77" font-size="13" fill="#222" text-anchor="start" font-weight="700">Liveness</text>
+<text x="456" y="102" font-size="11" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">ir::liveness</text>
+<text x="456" y="122" font-size="11" fill="#666" text-anchor="start" font-weight="400">live in and out, per line</text>
+<line x1="629" y1="94.0" x2="646" y2="94.0" stroke="#222" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="650" y="52" width="186" height="84" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="650" y="52" width="5" height="84" rx="2" fill="#7B5EA7" stroke="none" stroke-width="1"/>
+<circle cx="672" cy="72" r="9" fill="#7B5EA7"/>
+<text x="672" y="76" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">4</text>
+<text x="688" y="77" font-size="13" fill="#222" text-anchor="start" font-weight="700">Webs, interference</text>
+<text x="666" y="102" font-size="11" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">ir::webs</text>
+<text x="666" y="122" font-size="11" fill="#666" text-anchor="start" font-weight="400">which webs live together</text>
+<path d="M743.0,140 L743.0,159.0 L113.0,159.0 L113.0,178" stroke="#222" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="20" y="182" width="186" height="84" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="20" y="182" width="5" height="84" rx="2" fill="#1E9E95" stroke="none" stroke-width="1"/>
+<circle cx="42" cy="202" r="9" fill="#1E9E95"/>
+<text x="42" y="206" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">5</text>
+<text x="58" y="207" font-size="13" fill="#222" text-anchor="start" font-weight="700">Coalescing</text>
+<text x="36" y="232" font-size="11" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">irc::coalesce_pairs</text>
+<text x="36" y="252" font-size="11" fill="#666" text-anchor="start" font-weight="400">merge copy-related webs</text>
+<line x1="209" y1="224.0" x2="226" y2="224.0" stroke="#222" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="230" y="182" width="186" height="84" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="230" y="182" width="5" height="84" rx="2" fill="#1E9E95" stroke="none" stroke-width="1"/>
+<circle cx="252" cy="202" r="9" fill="#1E9E95"/>
+<text x="252" y="206" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">6</text>
+<text x="268" y="207" font-size="13" fill="#222" text-anchor="start" font-weight="700">Register allocation</text>
+<text x="246" y="232" font-size="11" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">cb::select_and_assign</text>
+<text x="246" y="252" font-size="11" fill="#666" text-anchor="start" font-weight="400">Briggs coloring, k = G</text>
+<line x1="419" y1="224.0" x2="436" y2="224.0" stroke="#222" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="440" y="182" width="186" height="84" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="440" y="182" width="5" height="84" rx="2" fill="#666" stroke="none" stroke-width="1"/>
+<circle cx="462" cy="202" r="9" fill="#666"/>
+<text x="462" y="206" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">7</text>
+<text x="478" y="207" font-size="13" fill="#222" text-anchor="start" font-weight="700">Access sequence</text>
+<text x="456" y="232" font-size="11" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">pipeline::run</text>
+<text x="456" y="252" font-size="11" fill="#666" text-anchor="start" font-weight="400">per block, memory vars</text>
+<line x1="629" y1="224.0" x2="646" y2="224.0" stroke="#222" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="650" y="182" width="186" height="84" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="650" y="182" width="5" height="84" rx="2" fill="#1E9E95" stroke="none" stroke-width="1"/>
+<circle cx="672" cy="202" r="9" fill="#1E9E95"/>
+<text x="672" y="206" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">8</text>
+<text x="688" y="207" font-size="13" fill="#222" text-anchor="start" font-weight="700">Access graph</text>
+<text x="666" y="232" font-size="11" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mwpc::build_access_graph</text>
+<text x="666" y="252" font-size="11" fill="#666" text-anchor="start" font-weight="400">weight = adjacent accesses</text>
+<path d="M743.0,270 L743.0,289.0 L113.0,289.0 L113.0,308" stroke="#222" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="20" y="312" width="186" height="84" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="20" y="312" width="5" height="84" rx="2" fill="#1E9E95" stroke="none" stroke-width="1"/>
+<circle cx="42" cy="332" r="9" fill="#1E9E95"/>
+<text x="42" y="336" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">9</text>
+<text x="58" y="337" font-size="13" fill="#222" text-anchor="start" font-weight="700">Greedy path cover</text>
+<text x="36" y="362" font-size="11" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mwpc::solve</text>
+<text x="36" y="382" font-size="11" fill="#666" text-anchor="start" font-weight="400">Liao, L&amp;M tie-break</text>
+<line x1="209" y1="354.0" x2="226" y2="354.0" stroke="#222" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="230" y="312" width="186" height="84" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<rect x="230" y="312" width="5" height="84" rx="2" fill="#E8762C" stroke="none" stroke-width="1"/>
+<circle cx="252" cy="332" r="9" fill="#E8762C"/>
+<text x="252" y="336" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">10</text>
+<text x="268" y="337" font-size="13" fill="#222" text-anchor="start" font-weight="700">Cost and check</text>
+<text x="246" y="362" font-size="11" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">agu::soa_cost</text>
+<text x="246" y="382" font-size="11" fill="#666" text-anchor="start" font-weight="400">vs brute-force optimum</text>
+<rect x="460" y="312" width="376" height="84" rx="6" fill="#fff" stroke="none" stroke-width="1"/>
+<rect x="460" y="312" width="376" height="84" rx="6" fill="none" stroke="#9AA0A6" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="476" y="337" font-size="13" fill="#666" text-anchor="start" font-weight="700">Sethi-Ullman ordering</text>
+<text x="476" y="362" font-size="11" fill="#666" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">su::su_label, su::flip_commutative</text>
+<text x="476" y="382" font-size="11" fill="#666" text-anchor="start" font-weight="400">implemented and tested, not run (see below)</text>
+<text x="20" y="424" font-size="11" fill="#666" text-anchor="start" font-weight="400">Steps 5 and 6 run only when G &gt; 0. With G = 0, every variable stays in memory.</text>
+</svg>

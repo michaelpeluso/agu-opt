@@ -268,6 +268,62 @@ def coalescing():
     s.save("coalescing.svg")
 
 
+# ---------------------------------------------------------------- pipeline
+def pipeline():
+    s = Svg(840, 440)
+    layers = [("src/ir", PURPLE), ("src/algorithms", TEAL), ("src/model", ORANGE), ("src/pipeline", MUTED)]
+    x = 20
+    for name, color in layers:
+        s.rect(x, 16, 12, 12, fill=color, rx=2)
+        s.text(x + 18, 27, name, size=12, fill=MUTED, family=MONO)
+        x += 18 + 7.2 * len(name) + 36
+
+    W, H, GAP, X0 = 186, 84, 24, 20
+    rows = [
+        [("1", "Read", "ir::read_*", ".c via clang -O0, or .ir", PURPLE),
+         ("2", "Basic blocks, CFG", "ir::basic_blocks", "blocks and their edges", PURPLE),
+         ("3", "Liveness", "ir::liveness", "live in and out, per line", PURPLE),
+         ("4", "Webs, interference", "ir::webs", "which webs live together", PURPLE)],
+        [("5", "Coalescing", "irc::coalesce_pairs", "merge copy-related webs", TEAL),
+         ("6", "Register allocation", "cb::select_and_assign", "Briggs coloring, k = G", TEAL),
+         ("7", "Access sequence", "pipeline::run", "per block, memory vars", MUTED),
+         ("8", "Access graph", "mwpc::build_access_graph", "weight = adjacent accesses", TEAL)],
+        [("9", "Greedy path cover", "mwpc::solve", "Liao, L&M tie-break", TEAL),
+         ("10", "Cost and check", "agu::soa_cost", "vs brute-force optimum", ORANGE)],
+    ]
+    ys = [52, 182, 312]
+    for r, row in enumerate(rows):
+        y = ys[r]
+        for c, (num, title, fn, out, color) in enumerate(row):
+            x = X0 + c * (W + GAP)
+            s.rect(x, y, W, H, fill=PANEL)
+            s.rect(x, y, 5, H, fill=color, rx=2)
+            s.badge(x + 22, y + 20, num, color)
+            s.text(x + 38, y + 25, title, size=13, weight=700)
+            s.text(x + 16, y + 50, fn, size=11, fill=INK, family=MONO)
+            s.text(x + 16, y + 70, out, size=11, fill=MUTED)
+            if c + 1 < len(row):
+                s.arrow(x + W + 3, y + H / 2, x + W + GAP - 4, y + H / 2)
+        if r + 1 < len(rows):
+            # carry the flow from the end of this row to the start of the next
+            xe = X0 + (len(row) - 1) * (W + GAP) + W / 2
+            xs = X0 + W / 2
+            y1, y2 = y + H + 4, ys[r + 1] - 4
+            ym = (y1 + y2) / 2
+            s.path(f"M{xe},{y1} L{xe},{ym} L{xs},{ym} L{xs},{y2}", stroke=INK, marker=True)
+
+    # Sethi-Ullman sits beside the flow: implemented and tested, but not a stage.
+    x, y = X0 + 2 * (W + GAP) + 20, ys[2]
+    s.rect(x, y, 2 * W + GAP - 20, H, fill="#fff", stroke="none")
+    s.add(f'<rect x="{x}" y="{y}" width="{2 * W + GAP - 20}" height="{H}" rx="6" fill="none" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="5 4"/>')
+    s.text(x + 16, y + 25, "Sethi-Ullman ordering", size=13, weight=700, fill=MUTED)
+    s.text(x + 16, y + 50, "su::su_label, su::flip_commutative", size=11, fill=MUTED, family=MONO)
+    s.text(x + 16, y + 70, "implemented and tested, not run (see below)", size=11, fill=MUTED)
+    s.text(X0, 424, "Steps 5 and 6 run only when G > 0. With G = 0, every variable stays in memory.",
+           size=11, fill=MUTED)
+    s.save("pipeline.svg")
+
+pipeline()
 offset_assignment()
 optimistic_coloring()
 sethi_ullman()

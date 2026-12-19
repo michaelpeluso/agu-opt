@@ -50,13 +50,7 @@ SOA_cost(layout) = sum of w(u, v) over access-graph edges (u, v)
 
 ## Pipeline
 
-```
-C ──clang -O0──► .ll ──┐
-                       ├──► IR ──► basic blocks ──► CFG ──► liveness ──► webs ──► interference
-course 3-address .ir ──┘                                                               │
-                                                                                       ▼
-   AGU cost ◄── layout (greedy path cover, brute-force check) ◄── access graph ◄── coalescing + allocation
-```
+![Pipeline stages](docs/figures/pipeline.svg)
 
 Every stage after clang is implemented here, so every measured effect is
 attributable to a named algorithm. Two readers feed the same IR: clang's `.ll`
