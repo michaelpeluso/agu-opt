@@ -4,12 +4,13 @@
 // compiled to LLVM IR with clang -O0, and anything else is read as CS 6291
 // three-address code.
 //
-//   agu-opt [-G regs] [-R range] [--func name] [--summary] file
+//   agu-opt [-G regs] [-R range] [--func name] [--no-coalesce] [--summary] file
 //
-//   -G n        data registers for allocation; 0 (default) keeps every variable in memory
-//   -R n        free auto-modify range of the address register (default 1)
-//   --func f    only this function
-//   --summary   one line per function instead of every stage
+//   -G n            data registers for allocation; 0 (default) keeps every variable in memory
+//   -R n            free auto-modify range of the address register (default 1)
+//   --func f        only this function
+//   --no-coalesce   color the webs without merging copies first
+//   --summary       one line per function instead of every stage
 
 #include "ir/read_ll.h"
 #include "ir/read_three_address.h"
@@ -64,7 +65,7 @@ bool compile_c(const string &path, string &ll)
 
 int usage()
 {
-    std::cerr << "usage: agu-opt [-G regs] [-R range] [--func name] [--summary] file.(ir|ll|c)\n";
+    std::cerr << "usage: agu-opt [-G regs] [-R range] [--func name] [--no-coalesce] [--summary] file.(ir|ll|c)\n";
     return 2;
 }
 
@@ -82,6 +83,7 @@ int main(int argc, char **argv)
         if (a == "-G" && i + 1 < argc) opt.G = std::atoi(argv[++i]);
         else if (a == "-R" && i + 1 < argc) opt.R = std::atoi(argv[++i]);
         else if (a == "--func" && i + 1 < argc) only = argv[++i];
+        else if (a == "--no-coalesce") opt.coalesce = false;
         else if (a == "--summary") summary = true;
         else if (!a.empty() && a[0] != '-' && path.empty()) path = a;
         else return usage();
@@ -107,7 +109,8 @@ int main(int argc, char **argv)
 
     if (summary)
     {
-        std::printf("%-24s %6s %5s %9s %7s %7s\n", "function", "blocks", "vars", "first-use", "greedy", "optimal");
+        std::printf("%-24s %6s %5s %9s %7s %7s %6s %6s\n", "function", "blocks", "vars", "first-use", "greedy", "optimal",
+                    "copies", "merged");
     }
 
     for (const ir::Function &f : fns)
@@ -120,8 +123,9 @@ int main(int argc, char **argv)
             int blocks = 0;
             for (int b : r.block_of) blocks = std::max(blocks, b);
             const string best = r.optimal_cost >= 0 ? std::to_string(r.optimal_cost) : "-";
-            std::printf("%-24s %6d %5zu %9d %7d %7s\n", f.name.c_str(), blocks, r.memory_vars.size(),
-                        r.first_use_cost, r.greedy_cost, best.c_str());
+            const string merged = opt.G > 0 ? std::to_string(r.merged) : "-";  // nothing is allocated at G = 0
+            std::printf("%-24s %6d %5zu %9d %7d %7s %6zu %6s\n", f.name.c_str(), blocks, r.memory_vars.size(),
+                        r.first_use_cost, r.greedy_cost, best.c_str(), r.copies.size(), merged.c_str());
         }
         else
         {

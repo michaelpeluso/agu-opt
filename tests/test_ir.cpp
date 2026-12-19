@@ -167,3 +167,46 @@ TEST(ir, ll_reader_keeps_only_stack_accesses_and_control_flow)
     const vector<std::pair<int, int>> cfg = ir::control_flow_graph(fns[0], ir::basic_blocks(fns[0]));
     CHECK(cfg == (vector<std::pair<int, int>>{{1, 2}, {1, 3}, {2, 3}}));
 }
+
+TEST(ir, three_address_reader_marks_variable_assigns_as_copies)
+{
+    const ir::Function f = ir::read_three_address("assign, d, b,\nassign, a, 1.0,\nadd, c, a, b,\n");
+
+    CHECK_EQ(f.code[0].copy_src, 0);   // d = b, read on the same line
+    CHECK_EQ(f.code[1].copy_src, -1);  // a constant is not a copy
+    CHECK_EQ(f.code[2].copy_src, -1);
+}
+
+TEST(ir, ll_reader_marks_a_stored_load_as_a_copy)
+{
+    // clang 17 -O0 for: void f(int a) { int b, c; int arr[2]; b = a; arr[0] = a; c = arr[1]; }
+    const char *ll =
+        "define dso_local void @f(i32 noundef %a) #0 {\n"
+        "entry:\n"
+        "  %a.addr = alloca i32, align 4\n"
+        "  %b = alloca i32, align 4\n"
+        "  %c = alloca i32, align 4\n"
+        "  %arr = alloca [2 x i32], align 4\n"
+        "  store i32 %a, ptr %a.addr, align 4\n"
+        "  %0 = load i32, ptr %a.addr, align 4\n"
+        "  store i32 %0, ptr %b, align 4\n"
+        "  %1 = load i32, ptr %a.addr, align 4\n"
+        "  %arrayidx = getelementptr inbounds [2 x i32], ptr %arr, i64 0, i64 0\n"
+        "  store i32 %1, ptr %arrayidx, align 4\n"
+        "  %arrayidx1 = getelementptr inbounds [2 x i32], ptr %arr, i64 0, i64 1\n"
+        "  %2 = load i32, ptr %arrayidx1, align 4\n"
+        "  store i32 %2, ptr %c, align 4\n"
+        "  ret void\n"
+        "}\n";
+
+    const vector<ir::Instr> &code = ir::read_ll(ll)[0].code;
+
+    vector<string> trace;
+    for (const ir::Instr &ins : code) trace.push_back(ins.is_label ? ins.label + ":" : ins.text);
+    CHECK(trace == (vector<string>{"entry:", "store a", "load a", "store b", "load a", "store arr", "load arr", "store c", "ret void"}));
+
+    CHECK_EQ(code[1].copy_src, -1);  // the parameter arrives in a register, not from a load
+    CHECK_EQ(code[3].copy_src, 2);   // b = a
+    CHECK_EQ(code[5].copy_src, -1);  // writing one element does not copy into the whole array
+    CHECK_EQ(code[7].copy_src, -1);  // reading one element does not copy the whole array
+}

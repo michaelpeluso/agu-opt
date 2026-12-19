@@ -8,6 +8,10 @@
 //
 //   An instruction records only what the back end needs: which variables it
 //   reads and writes, in operand order, and where control can go next.
+//
+//   A copy d = s marks the instruction writing d with the line that reads s.
+//   In three-address code that is the same line; in -O0 LLVM IR it is the
+//   load whose value the store writes back unchanged.
 
 #pragma once
 
@@ -29,6 +33,7 @@ struct Instr {
     vector<string> targets;     // labels control may jump to
     bool ends_block = false;    // branch, goto or return
     bool falls_through = true;  // control may continue to the next line
+    int copy_src = -1;          // line reading the variable copied into defs[0], -1 if not a copy
 };
 
 struct Function {

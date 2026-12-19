@@ -66,3 +66,36 @@ TEST(pipeline, separate_blocks_contribute_no_cross_block_edge)
         CHECK(!((x == "a" && y == "c") || (x == "c" && y == "a")));
     }
 }
+
+TEST(pipeline, coalescing_merges_a_copy_whose_webs_do_not_interfere)
+{
+    // a is dead once b = a copies it, so a1 and b1 never live together and
+    // one register can hold both. The copy then needs no instruction.
+    const ir::Function f = ir::read_three_address("assign, a, 1,\nassign, b, a,\nadd, c, b, b,\nreturn, , ,\n");
+
+    pipeline::Options opt;
+    opt.G = 1;
+    const pipeline::Report r = pipeline::run(f, opt);
+
+    CHECK(r.copies == (vector<std::pair<int, int>>{{1, 0}}));  // b1 <- a1
+    CHECK_EQ(r.merged, 1);
+    CHECK_EQ(r.color[0], 0);
+    CHECK_EQ(r.color[1], 0);
+
+    opt.coalesce = false;
+    CHECK_EQ(pipeline::run(f, opt).merged, 0);
+}
+
+TEST(pipeline, coalescing_keeps_a_copy_whose_webs_interfere)
+{
+    // a is read again after b = a, so a1 and b1 are live together.
+    const ir::Function f = ir::read_three_address("assign, a, 1,\nassign, b, a,\nadd, c, a, b,\nreturn, , ,\n");
+
+    pipeline::Options opt;
+    opt.G = 2;
+    const pipeline::Report r = pipeline::run(f, opt);
+
+    CHECK_EQ(r.copies.size(), (size_t)1);
+    CHECK_EQ(r.merged, 0);
+    CHECK(r.color[0] != r.color[1]);
+}

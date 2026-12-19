@@ -15,6 +15,7 @@
 //   and reads the sources; "brXX, x, y, label" reads x and y, jumps to label
 //   and otherwise falls through; goto and return end their block. Operands
 //   that do not start with a letter are constants and are ignored.
+//   "assign, d, s," with s a variable is a copy, marked on its own line.
 
 #pragma once
 

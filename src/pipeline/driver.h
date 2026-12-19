@@ -5,6 +5,7 @@
 //   each stage produced:
 //
 //   basic blocks -> CFG -> liveness -> webs -> interference
+//     -> conservative coalescing of copy-related webs (Briggs, George tests)
 //     -> register allocation (Briggs optimistic coloring, G registers)
 //     -> access sequence per block, for the variables left in memory
 //     -> access graph -> greedy path cover -> cost under M(G, A = 1, R)
@@ -16,9 +17,15 @@
 //   assignment is per basic block, so the access graph sums the per-block
 //   graphs and no edge crosses a block boundary.
 //
+//   A copy joins the web its destination defines to the web its source reads.
+//   Coalescing runs only when G > 0, since with G = 0 nothing is allocated.
+//   It merges a pair unless the webs interfere or a merge could add a spill;
+//   a copy whose webs end up in one class needs no instruction.
+//
 //   References:
 //   Liao et al., "Storage Assignment to Decrease Code Size"
 //   Briggs, Cooper & Torczon, "Improvements to Graph Coloring Register Allocation"
+//   George & Appel, "Iterated Register Coalescing"
 
 #pragma once
 
@@ -36,6 +43,7 @@ struct Options {
     int G = 0;              // data registers; 0 puts every variable in memory
     int R = 1;              // free auto-modify range of the address register
     int max_brute = 11;     // largest variable count to solve exactly
+    bool coalesce = true;   // merge copy-related webs before coloring
 };
 
 struct Report {
@@ -45,6 +53,9 @@ struct Report {
     ir::Liveness live;
     vector<ir::Web> webs;
     vector<std::pair<string, string>> interference;
+    vector<std::pair<int, int>> copies;            // (dst, src) webs joined by a copy
+    vector<bool> coalesced;                        // per copy, both webs share a class; empty when G = 0
+    int merged = 0;                                // copies coalesced away
     vector<int> color;                             // register per web, -1 if spilled
     vector<string> memory_vars;                    // ids for offset assignment, by first access
     vector<vector<int>> sequences;                 // per block, memory variable ids

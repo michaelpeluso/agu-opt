@@ -6,13 +6,16 @@
 
 #include "ir/blocks.h"
 #include "algorithms/cb_coloring.h"
+#include "algorithms/irc_coalesce.h"
 #include "model/agu_cost.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <map>
 #include <set>
 #include <stack>
 #include <tuple>
+#include <unordered_set>
 
 using std::vector;
 
@@ -20,26 +23,85 @@ namespace pipeline {
 
 namespace {
 
+// Copies as (dst, src) web pairs. A copy whose destination is dead or whose
+// source was never defined starts no web, so there is nothing to merge.
+vector<std::pair<int, int>> copy_webs(const ir::Function &f, const vector<ir::Web> &webs)
+{
+    std::map<std::pair<int, string>, int> web_at;  // (line, variable) -> web live there
+    for (int i = 0; i < (int)webs.size(); ++i)
+    {
+        for (int line : webs[i].lines) web_at[{line, webs[i].var}] = i;
+    }
+
+    vector<std::pair<int, int>> out;
+    for (int line = 0; line < (int)f.code.size(); ++line)
+    {
+        const ir::Instr &ins = f.code[line];
+        if (ins.copy_src < 0) continue;
+
+        const auto dst = web_at.find({line, ins.defs[0]});
+        const auto src = web_at.find({ins.copy_src, f.code[ins.copy_src].uses[0]});
+        if (dst == web_at.end() || src == web_at.end()) continue;
+        if (dst->second == src->second) continue;  // both ends already one web
+
+        out.emplace_back(dst->second, src->second);
+    }
+
+    return out;
+}
+
 // Briggs optimistic coloring over the webs with k = G; color -1 means spilled.
-vector<int> allocate(const Report &r, int G)
+// Coalescing first merges copy-related webs that pass the conservative tests,
+// and each merged class is then colored as one node.
+void allocate(Report &r, int G, bool coalesce)
 {
     const int n = (int)r.webs.size();
     std::map<string, int> index;
     for (int i = 0; i < n; ++i) index[r.webs[i].name] = i;
 
-    std::set<std::pair<int, int>> edge;
+    vector<std::unordered_set<unsigned>> adj(n);
     for (const auto &[a, b] : r.interference)
     {
-        edge.insert({index[a], index[b]});
-        edge.insert({index[b], index[a]});
+        adj[index[a]].insert(index[b]);
+        adj[index[b]].insert(index[a]);
     }
 
-    vector<cb::IGNode> nodes = cb::build_interference_graph(n, [&](int i, int j) { return edge.count({i, j}) > 0; });
+    irc::UF uf(n);
+    if (coalesce && n <= UINT16_MAX)  // irc numbers nodes with 16 bits
+    {
+        irc::InterferenceGraph g = irc::from_adjacency(n, [&](int i) { return adj[i]; });
+        vector<std::pair<uint16_t, uint16_t>> pairs;
+        for (const auto &[d, s] : r.copies) pairs.emplace_back((uint16_t)d, (uint16_t)s);
+        irc::coalesce_pairs(g, uf, pairs, G);
+    }
+
+    // A copy is gone once both ends share a class, even when a later merge joined them.
+    r.coalesced.clear();
+    for (const auto &[d, s] : r.copies) r.coalesced.push_back(uf.find((uint16_t)d) == uf.find((uint16_t)s));
+    r.merged = (int)std::count(r.coalesced.begin(), r.coalesced.end(), true);
+
+    vector<int> class_of(n, -1);
+    int classes = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        const int root = uf.find((uint16_t)i);
+        if (class_of[root] < 0) class_of[root] = classes++;
+        class_of[i] = class_of[root];
+    }
+
+    // A class interferes with every class any of its webs interferes with.
+    std::set<std::pair<int, int>> edge;
+    for (int i = 0; i < n; ++i)
+    {
+        for (unsigned j : adj[i]) edge.insert({class_of[i], class_of[j]});
+    }
+
+    vector<cb::IGNode> nodes = cb::build_interference_graph(classes, [&](int i, int j) { return edge.count({i, j}) > 0; });
 
     std::stack<unsigned> stk;
     cb::simplify_and_push(nodes, stk, [G](unsigned) { return (unsigned)G; });
 
-    vector<int> color(n, -1);
+    vector<int> color(classes, -1);
     const auto try_color = [&](unsigned i)
     {
         vector<bool> taken(G, false);
@@ -55,7 +117,8 @@ vector<int> allocate(const Report &r, int G)
     };
     cb::select_and_assign(nodes, stk, try_color, [](unsigned) {});
 
-    return color;
+    r.color.assign(n, -1);
+    for (int i = 0; i < n; ++i) r.color[i] = color[class_of[i]];
 }
 
 string join(const vector<int> &ids, const vector<string> &names)
@@ -77,12 +140,13 @@ Report run(const ir::Function &f, const Options &opt)
     r.live = ir::liveness(f);
     r.webs = ir::webs(f, r.live);
     r.interference = ir::interference_graph(f, r.live, r.webs);
+    r.copies = copy_webs(f, r.webs);
 
     // Which variables stay in memory after register allocation.
     std::set<string> in_memory;
     if (opt.G > 0)
     {
-        r.color = allocate(r, opt.G);
+        allocate(r, opt.G, opt.coalesce);
         for (size_t i = 0; i < r.webs.size(); ++i)
         {
             if (r.color[i] < 0) in_memory.insert(r.webs[i].var);
@@ -182,6 +246,17 @@ void print(const ir::Function &f, const Report &r, const Options &opt, std::ostr
         for (size_t i = 0; i < r.webs.size(); ++i)
             out << "  " << r.webs[i].name << "=" << (r.color[i] < 0 ? string("spill") : "r" + std::to_string(r.color[i]));
         out << "\n";
+
+        if (!r.copies.empty())
+        {
+            out << "   copies, " << r.merged << " of " << r.copies.size() << " coalesced:";
+            for (size_t k = 0; k < r.copies.size(); ++k)
+            {
+                const auto &[d, s] = r.copies[k];
+                out << "  " << r.webs[d].name << "<-" << r.webs[s].name << (r.coalesced[k] ? " merged" : " kept");
+            }
+            out << "\n";
+        }
     }
     else
     {

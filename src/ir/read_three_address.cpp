@@ -86,6 +86,9 @@ Function read_three_address(const string &text, const string &name)
             {
                 if (is_variable(fields[i])) ins.uses.push_back(fields[i]);
             }
+
+            const bool is_copy = ins.op == "assign" && ins.defs.size() == 1 && ins.uses.size() == 1;  // assign, d, s,
+            if (is_copy) ins.copy_src = (int)f.code.size();
         }
 
         f.code.push_back(ins);

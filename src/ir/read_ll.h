@@ -15,6 +15,10 @@
 //   An element of a local array (getelementptr from an alloca) counts as an
 //   access to the array. A parameter's slot "x.addr" is reported as "x".
 //   Compile with -fno-discard-value-names to keep source variable names.
+//
+//   A store whose value is a load of another variable, "b = a" at -O0, is a
+//   copy: the store's copy_src is the load's line. Loads and stores of one
+//   array element are never copies.
 
 #pragma once
 

@@ -69,6 +69,8 @@ vector<Function> read_ll(const string &text)
     Function *fn = nullptr;
     std::map<string, string> slot;  // SSA pointer name -> stack variable it points into
     std::set<string> taken;         // variable names already used in this function
+    std::set<string> element;       // SSA pointers to one element of a local array
+    std::map<string, int> load_of;  // SSA value -> line of the whole-variable load that produced it
 
     std::istringstream in(text);
     string raw;
@@ -82,6 +84,8 @@ vector<Function> read_ll(const string &text)
             fn->name = (at == string::npos) ? "" : read_name(raw, at + 1);
             slot.clear();
             taken.clear();
+            element.clear();
+            load_of.clear();
             continue;
         }
         if (fn == nullptr) continue;
@@ -146,7 +150,10 @@ vector<Function> read_ll(const string &text)
                 const size_t p = rhs.find("ptr %");
                 if (p == string::npos) continue;
                 const string var = variable_at(rhs, p + 5, slot);
-                if (!var.empty()) slot[lhs] = var;  // an element of a local array
+                if (var.empty()) continue;
+
+                slot[lhs] = var;  // an element of a local array
+                element.insert(lhs);
                 continue;
             }
 
@@ -156,6 +163,9 @@ vector<Function> read_ll(const string &text)
                 if (p == string::npos) continue;
                 const string var = variable_at(rhs, p + 7, slot);
                 if (var.empty()) continue;
+
+                // Reading one element is not a copy of the whole array.
+                if (!element.count(read_name(rhs, p + 7))) load_of[lhs] = (int)fn->code.size();
 
                 ins.op = "load";
                 ins.uses.push_back(var);
@@ -171,6 +181,15 @@ vector<Function> read_ll(const string &text)
             if (p == string::npos) continue;
             const string var = variable_at(line, p + 7, slot);
             if (var.empty()) continue;
+
+            // store <type> %value, ptr %dst: the value is the last token before the pointer
+            const size_t space = line.rfind(' ', p - 1);
+            const string value = line.substr(space + 1, p - space - 1);
+            const auto loaded = (value[0] == '%') ? load_of.find(value.substr(1)) : load_of.end();
+
+            // A loaded value written back unchanged is a copy. Writing one
+            // element of an array is not a copy into the whole array.
+            if (loaded != load_of.end() && !element.count(read_name(line, p + 7))) ins.copy_src = loaded->second;
 
             ins.op = "store";
             ins.defs.push_back(var);
