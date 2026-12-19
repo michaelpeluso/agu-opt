@@ -5,6 +5,8 @@
 #include "ir/read_three_address.h"
 #include "pipeline/driver.h"
 
+#include <map>
+
 using std::vector;
 
 namespace {
@@ -98,4 +100,50 @@ TEST(pipeline, coalescing_keeps_a_copy_whose_webs_interfere)
     CHECK_EQ(r.copies.size(), (size_t)1);
     CHECK_EQ(r.merged, 0);
     CHECK(r.color[0] != r.color[1]);
+}
+
+TEST(pipeline, walkthrough_program_end_to_end)
+{
+    // examples/walkthrough.ir, the README's running example. Every figure in
+    // the walkthrough draws on these values, so a change here means the
+    // figures need regenerating.
+    const ir::Function f = ir::read_three_address(
+        "assign, a, 1,\nassign, b, 2,\nassign, c, 3,\nassign, d, 4,\nassign, i, 0,\n"
+        "Loop:\nmult, t, c, d,\nassign, u, t,\nadd, p, b, a,\nmult, d, b, b,\n"
+        "mult, b, u, p,\nadd, i, i, 1,\nbrlt, i, 8, Loop,\nreturn, , ,\n");
+
+    pipeline::Options opt;
+    opt.G = 3;
+    const pipeline::Report r = pipeline::run(f, opt);
+
+    CHECK(r.block_of == (vector<int>{1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2, 2, 3}));  // 0 marks the label
+    CHECK(r.cfg == (vector<std::pair<int, int>>{{1, 2}, {2, 2}, {2, 3}}));
+
+    vector<string> web_names;
+    for (const ir::Web &w : r.webs) web_names.push_back(w.name);
+    CHECK(web_names == (vector<string>{"a1", "b1", "c1", "d1", "i1", "t1", "u1", "p1"}));
+    CHECK_EQ(r.interference.size(), (size_t)25);
+
+    CHECK(r.copies == (vector<std::pair<int, int>>{{6, 5}}));  // u1 <- t1
+    CHECK_EQ(r.merged, 1);
+    CHECK(r.color == (vector<int>{-1, -1, -1, -1, 2, 1, 1, 0}));  // a b c d spill, t and u share r1
+
+    CHECK(r.memory_vars == (vector<string>{"a", "b", "c", "d"}));  // numbered by first access
+    CHECK_EQ(r.sequences.size(), (size_t)3);  // one per block
+    CHECK(names(r.sequences[0], r.memory_vars) == (vector<string>{"a", "b", "c", "d"}));
+    CHECK(names(r.sequences[1], r.memory_vars) == (vector<string>{"c", "d", "b", "a", "b", "b", "d", "b"}));
+    CHECK(r.sequences[2].empty());  // B3 only returns
+
+    std::map<string, int> weight;
+    for (const auto &[u, v, w] : r.access_graph)
+    {
+        const string x = r.memory_vars[u], y = r.memory_vars[v];
+        weight[x < y ? x + y : y + x] = w;
+    }
+    CHECK(weight == (std::map<string, int>{{"ab", 3}, {"bd", 3}, {"cd", 2}, {"bc", 1}}));
+
+    CHECK_EQ(r.first_use_cost, 3);
+    CHECK(names(r.greedy, r.memory_vars) == (vector<string>{"a", "b", "d", "c"}));
+    CHECK_EQ(r.greedy_cost, 1);
+    CHECK_EQ(r.optimal_cost, 1);
 }
