@@ -9,8 +9,7 @@ Tech's CS 6291, allocates registers, and lays out the variables left in memory
 so the address register needs as few of those instructions as possible. The
 published algorithms are implemented by hand and checked against exact solutions,
 on random inputs and on the [Embench-IoT](https://github.com/embench/embench-iot)
-suite. It is in progress and does not claim new results. See
-[docs/PLAN.md](docs/PLAN.md).
+suite. It is in progress and does not claim new results.
 
 ## Background
 
@@ -88,7 +87,7 @@ programs, mostly from Embench, and it swapped operands only 4 times in total.
 | `examples/`       | Small inputs in both formats.                                 |
 | `bench/`          | Synthetic benchmark and the real-program script.              |
 | `tests/`          | Hand-checked cases from the source papers and small programs. |
-| `docs/`           | Plan and design notes.                                        |
+| `docs/`           | Benchmark output and the figures used below.                  |
 
 ## Build
 
@@ -140,8 +139,6 @@ many coalescing removed (`-` when G = 0, since nothing is allocated). Without
 | `src/pipeline/`, `agu-opt` CLI, coalescing before allocation | Done, end-to-end tested |
 | `src/algorithms/soa_tsp`: TSP-based offset assignment | Planned |
 | Parameter sweep over G, A and R | Planned |
-
-The order of work is in [docs/PLAN.md](docs/PLAN.md) §6.
 
 ## How the algorithms work
 

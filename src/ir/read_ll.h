@@ -4,7 +4,7 @@
 //   Reads LLVM IR from clang -O0 into ir::Function, one per defined function.
 //   At -O0 every local variable lives in a stack slot (an alloca) and every
 //   access to it is an explicit load or store, so the access sequence falls
-//   straight out of the IR (docs/PLAN.md 1.2).
+//   straight out of the IR.
 //
 //   Kept:    load / store of a stack variable  -> a use / a def of it
 //            labels, br, switch, ret            -> blocks and control flow

@@ -33,11 +33,11 @@ target_include_directories(algorithms PUBLIC ${CMAKE_SOURCE_DIR}/src)
 # ---------------------------------------------------------------------------
 # model — parameterized AGU machine model M(G,A,R) + cost evaluator.
 #
-#   agu::soa_cost / goa_cost              cost under M(G,A,R)  (PLAN.md §1.4, §2)
-#   agu::brute_force_optimal_soa          exact n!/2 oracle    (PLAN.md §6 Phase 1)
+#   agu::soa_cost / goa_cost              cost under M(G,A,R)
+#   agu::brute_force_optimal_soa          exact n!/2 oracle
 #
 # Depends on algorithms/ for the access-graph type and builder. The reverse is
-# forbidden: algorithms/ stays free of ir/ and model/ (PLAN.md §5).
+# forbidden: algorithms/ stays free of ir/ and model/.
 # ---------------------------------------------------------------------------
 add_library(model STATIC
     src/model/agu_cost.cpp
@@ -60,7 +60,7 @@ add_library(ir STATIC
 )
 target_include_directories(ir PUBLIC ${CMAKE_SOURCE_DIR}/src)
 
-# pipeline — runs every stage in order (docs/PLAN.md §3)
+# pipeline — runs every stage in order
 add_library(pipeline STATIC src/pipeline/driver.cpp)
 target_link_libraries(pipeline PUBLIC ir algorithms model)
 
@@ -69,7 +69,7 @@ add_executable(agu-opt tools/agu_opt_main.cpp)
 target_link_libraries(agu-opt PRIVATE pipeline)
 
 # ---------------------------------------------------------------------------
-# Tests — hand-checked cases from the source papers (docs/PLAN.md §6 Phase 2).
+# Tests — hand-checked cases from the source papers.
 # ---------------------------------------------------------------------------
 enable_testing()
 add_executable(unit_tests
