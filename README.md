@@ -4,10 +4,50 @@ An optimization pipeline for embedded processors whose address generation unit
 can step for free by a bounded amount (±R). Any larger jump costs **one explicit
 instruction, regardless of distance**.
 
-Under that cost model with R = 1, offset assignment for a single address register
-is **Maximum Weight Path Cover** (Liao et al. 1996). This project implements the
-published algorithms by hand and checks them against exact solutions. It is in
-progress and does not claim new results. See [docs/PLAN.md](docs/PLAN.md).
+`agu-opt` reads C (through clang) or the three-address code used in Georgia
+Tech's CS 6291, allocates registers, and lays out the variables left in memory
+so the address register needs as few of those instructions as possible. The
+published algorithms are implemented by hand and checked against exact solutions,
+on random inputs and on the [Embench-IoT](https://github.com/embench/embench-iot)
+suite. It is in progress and does not claim new results. See
+[docs/PLAN.md](docs/PLAN.md).
+
+## Background
+
+Many digital signal processors (DSPs) reach memory through an address generation
+unit (AGU). An address register (AR) holds the address of the next operand, and a
+load or store can step it to a nearby address in the same instruction, for free.
+Any other change to the AR costs an extra instruction. Typical parts have several
+ARs: 4 on the ADSP-210x and 8 on the TMS320C2x (Leupers & Marwedel).
+
+The order of variables in the stack frame therefore decides how many address
+instructions a program needs. Offset assignment chooses that order:
+
+- The **access sequence** lists variables in the order a basic block reads and
+  writes them. `z = x op y` gives `x y z`.
+- The **access graph** has one node per variable. An edge's weight counts how
+  often its two variables are adjacent in the sequence.
+- A layout's **cost** is the total weight of the edges whose two variables are not
+  neighbors in memory.
+
+With one AR and R = 1, the cheapest layout is a **maximum weight path cover** of
+the access graph. Liao et al. showed the problem is NP-hard and gave the greedy
+heuristic used here.
+
+### Machine model
+
+Costs are measured on an abstract machine M(G, A, R):
+
+| Parameter | Meaning | In `agu-opt` |
+| --------- | ------- | ------------ |
+| G | Data registers. A variable whose webs all get one never touches memory. | `-G`, default 0 |
+| A | Address registers. A = 1 is simple offset assignment (SOA); A > 1 is general offset assignment (GOA). | always 1 |
+| R | Free step. A load or store moves its AR by up to ±R at no cost. | `-R`, default 1 |
+
+```
+SOA_cost(layout) = sum of w(u, v) over access-graph edges (u, v)
+                   whose variables sit more than R slots apart in the layout
+```
 
 ## Pipeline
 
@@ -52,15 +92,19 @@ programs, mostly from Embench, and it swapped operands only 4 times in total.
 
 ## Build
 
-No LLVM link dependency — clang is invoked as an external process to emit
-`.ll`, which `src/ir/` parses itself. Any C++17 compiler works.
+Needs CMake 3.20 or newer, Ninja, and a C++17 compiler. Reading `.c` files also
+needs clang. There is no LLVM link dependency: clang runs as a separate process to
+emit `.ll`, which `src/ir/` parses itself. Tested with g++ 11.4 and clang 17.0.6
+under WSL2; on Windows, build under WSL.
 
 ```bash
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-ctest --test-dir build
-./build/bench    # measurements on synthetic inputs, about three minutes
+ctest --test-dir build    # runs build/unit_tests, 67 cases
+./build/bench             # measurements on synthetic inputs, about three minutes
 ```
+
+`./build.sh` configures, builds and runs the unit tests in one step.
 
 ## Usage
 
@@ -83,8 +127,8 @@ benchmark_body               13     7         6       2       2      0      -
 
 `optimal` is `-` when a function has more than 11 variables in memory, too many
 to try every layout. `copies` counts copies between two webs, and `merged` how
-many coalescing removed (`-` when G = 0, since nothing is allocated). Without `--summary`, each stage is printed in turn, as in
-the walkthrough below.
+many coalescing removed (`-` when G = 0, since nothing is allocated). Without
+`--summary`, each stage is printed in turn, as in the walkthrough below.
 
 ## Status
 
@@ -256,15 +300,63 @@ Merging is not free. A merged class that spills sends all of its webs to memory,
 so at G = 4 there are 354 variables in memory instead of 345 with `--no-coalesce`
 (47 functions with 3 or more instead of 45). At G = 8 both runs are identical.
 
-Embench is not vendored here (GPL-3). Clone it into `benchmarks/` and run
-`bench/real_programs.sh`, with `AGU_OPTS="-G 4"` to set the registers, to
-reproduce.
+Embench is not vendored here (GPL-3). To reproduce, from the repository root
+after building:
+
+```bash
+git clone https://github.com/embench/embench-iot benchmarks/embench-iot
+git -C benchmarks/embench-iot checkout 09c2ed8
+export AGU_CFLAGS="-I benchmarks/embench-iot/support -DGLOBAL_SCALE_FACTOR=1 -w"
+AGU_OPTS="-G 4" bench/real_programs.sh build/agu-opt benchmarks/embench-iot/src/*/*.c
+```
+
+## Limitations
+
+- **The cost is modeled.** `agu-opt` counts the address instructions a layout
+  would need under M(G, A, R). It generates no code, and nothing runs on a
+  processor or simulator.
+- **One address register.** The pipeline always uses A = 1. `agu::goa_cost`
+  scores several ARs, but nothing yet splits the variables between them.
+- **Greedy targets R = 1.** The path cover only decides which variables become
+  neighbors. `-R` changes how layouts are scored and the brute-force optimum, not
+  how greedy builds its layout.
+- **Fixed evaluation order.** As in classic SOA, each basic block's access order is
+  taken as given, and no access-graph edge crosses a block boundary. This is also
+  why Sethi-Ullman is left out.
+- **Registers are simulated.** At -O0 clang keeps every local variable in a stack
+  slot. Which variables stay in memory is decided by this project's allocator,
+  not clang's.
+- **Variables, not bytes.** Every variable takes one slot, whatever its size. A
+  local array counts as one variable, and a store to one element counts as a
+  write to the whole array. Globals and memory reached through pointer arguments
+  are left out.
+- **Copies interfere.** The course's interference rule joins the two ends of a
+  copy whenever the source stays live, so some copies can never be coalesced.
+
+## References
+
+- Aho, Lam, Sethi & Ullman. *Compilers: Principles, Techniques, and Tools*, 2nd ed.
+  Addison-Wesley, 2006. Basic blocks (§8.4) and live-variable analysis (§9.2.5).
+- Briggs, Cooper & Torczon. "Improvements to Graph Coloring Register Allocation."
+  *ACM TOPLAS* 16(3), 1994.
+- Chaitin. "Register Allocation & Spilling via Graph Coloring." *SIGPLAN
+  Symposium on Compiler Construction*, 1982.
+- George & Appel. "Iterated Register Coalescing." *ACM TOPLAS* 18(3), 1996.
+- Jünger & Mallach. "Solving the Simple Offset Assignment Problem as a Traveling
+  Salesman." *M-SCOPES*, 2013.
+- Leupers & Marwedel. "Algorithms for Address Assignment in DSP Code Generation."
+  *ICCAD*, 1996.
+- Liao, Devadas, Keutzer, Tjiang & Wang. "Storage Assignment to Decrease Code
+  Size." *ACM TOPLAS* 18(3), 1996.
+- Sethi & Ullman. "The Generation of Optimal Code for Arithmetic Expressions."
+  *Journal of the ACM* 17(4), 1970.
+- Embench-IoT benchmark suite, commit 09c2ed8. https://github.com/embench/embench-iot
 
 ## AI disclosure
 
 Basic blocks, the control-flow graph, liveness, webs, interference, graph
 coloring and offset assignment started as my Python homework (hw3, hw4) for
-Georgia Tech's CS 6291 Embedded Software Optimization course (Spring 2026). My
+Georgia Tech's CS 6291 Embedded Software Optimizations course (Spring 2026). My
 Python coloring is Chaitin's; the C++ one is Briggs's optimistic version. I wrote
 Sethi-Ullman and conservative coalescing directly in C++ for an earlier LLVM
 version of this project. I ported or wrote the code in `src/algorithms/` and
