@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" width="640" height="520" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="640" height="520" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 546" width="640" height="546" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="640" height="546" fill="#fff"/>
 <text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">13. Address code</text>
 <text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">Each access moves the AR by at most 1 for free; a longer move costs an ADAR or SBAR.</text>
-<text x="30" y="86" font-size="13" fill="#222" text-anchor="start" font-weight="700">first use</text>
-<text x="110" y="86" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">a b c d</text>
+<text x="30" y="86" font-size="14" fill="#666" text-anchor="start" font-weight="700">Before</text>
+<text x="92" y="86" font-size="12" fill="#666" text-anchor="start" font-weight="400">first use</text>
+<text x="166" y="86" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">a b c d</text>
 <text x="30" y="112" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">LDAR AR, &amp;a</text>
 <text x="30" y="131" font-size="12" fill="#7B5EA7" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">B1:</text>
 <text x="48" y="150" font-size="12" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">a</text>
@@ -36,8 +37,9 @@
 <text x="48" y="416" font-size="12" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">SBAR AR, 2</text>
 <text x="48" y="435" font-size="12" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">b</text>
 <text x="70" y="435" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">*(AR)+</text>
-<text x="340" y="86" font-size="13" fill="#222" text-anchor="start" font-weight="700">greedy</text>
-<text x="420" y="86" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">a b d c</text>
+<text x="340" y="86" font-size="14" fill="#3FA34D" text-anchor="start" font-weight="700">After</text>
+<text x="402" y="86" font-size="12" fill="#666" text-anchor="start" font-weight="400">greedy</text>
+<text x="476" y="86" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">a b d c</text>
 <text x="340" y="112" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">LDAR AR, &amp;a</text>
 <text x="340" y="131" font-size="12" fill="#7B5EA7" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">B1:</text>
 <text x="358" y="150" font-size="12" fill="#E8762C" text-anchor="start" font-weight="700" font-family="Consolas,Menlo,monospace">a</text>
@@ -73,4 +75,6 @@
 <text x="462" y="431" font-size="11" fill="#666" text-anchor="start" font-weight="400">the model does not count it</text>
 <text x="20" y="474" font-size="12" fill="#666" text-anchor="start" font-weight="400">ADAR and SBAR inside blocks: 3 and 1, equal to each layout's cost. With the back edge,</text>
 <text x="20" y="492" font-size="12" fill="#666" text-anchor="start" font-weight="400">the greedy code has 2 against 3, and each loop iteration runs 1 against 3.</text>
+<text x="20" y="530" font-size="12" fill="#3FA34D" text-anchor="start" font-weight="700">What changed:</text>
+<text x="112" y="530" font-size="12" fill="#222" text-anchor="start" font-weight="400">the 3 adjustments inside the loop are gone. Greedy pays 1 before the loop and 1 per pass.</text>
 </svg>

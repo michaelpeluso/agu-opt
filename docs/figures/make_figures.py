@@ -367,87 +367,130 @@ def walk_interference():
     s.save("walk_05_interference.svg")
 
 
+def code_lines(s, x, y, lines, struck=(), size=12, step=20, colors=None):
+    # Numbered code; struck lines get a line through them.
+    for k, (num, line) in enumerate(lines):
+        yy = y + k * step
+        s.text(x + 16, yy, str(num), size=11, fill=MUTED, anchor="end", family=MONO)
+        if colors:
+            xx = x + 24
+            for t in [t.strip() for t in line.split(",")][:-1]:
+                fill = colors(t) if num not in struck else MUTED
+                s.text(xx, yy, t + ",", size=size, fill=fill, weight=700 if fill not in (INK, MUTED) else 400, family=MONO)
+                xx += 6.6 * (len(t) + 2)
+        else:
+            s.text(x + 24, yy, line, size=size, fill=MUTED if num in struck else INK, family=MONO)
+        if num in struck:
+            s.line(x + 22, yy - 4, x + 26 + 6.6 * len(line), yy - 4, stroke=ORANGE, sw=2)
+
+
 def walk_coalescing():
-    s = Svg(820, 320)
-    heading(s, "6. Coalescing", "The copy u = t on line 7, with k = G = 3 colors.")
-    s.rect(16, 70, 250, 234)
-    s.text(30, 94, "The copy", weight=700)
-    t, u = (80, 160), (200, 160)
-    s.path(f"M{t[0]},{t[1] - 18} C{t[0] + 20},{t[1] - 70} {u[0] - 20},{u[1] - 70} {u[0]},{u[1] - 18}",
-           stroke=PURPLE, sw=2, dash="6 4")
-    s.node(*t, "t1", fill=PURPLE, stroke=PURPLE, color="#fff", r=17, size=12)
-    s.node(*u, "u1", fill=PURPLE, stroke=PURPLE, color="#fff", r=17, size=12)
-    s.text(30, 216, "t1 touches  a1 b1 c1 i1", size=12, family=MONO)
-    s.text(30, 236, "u1 touches  a1 b1 c1 d1 i1 p1", size=12, family=MONO)
-    s.text(30, 266, "Every one of those neighbors", size=11, fill=MUTED)
-    s.text(30, 282, "has degree 6 or 7.", size=11, fill=MUTED)
+    s = Svg(880, 500)
+    heading(s, "6. Coalescing", "Merge the two ends of a copy into one node when that cannot cause a spill.")
+    xb, xa, pw = frame(s, 70, 300, "8 webs, one copy", "7 nodes, no copy")
+    webs = [w for w, _ in WEBS]
+    pos = ring(xb + 125, 230, 95, webs)
+    for e in INTERFERENCE:
+        u, v = e.split("-")
+        s.line(*pos[u], *pos[v], stroke=LINE, sw=1)
+    s.line(*pos["t1"], *pos["u1"], stroke=PURPLE, sw=2.5, dash="6 4")
+    for name, (x, y) in pos.items():
+        hot = name in ("t1", "u1")
+        s.node(x, y, name, fill=PURPLE if hot else "#fff", stroke=PURPLE if hot else INK,
+               color="#fff" if hot else INK, r=16, size=11)
+    code_lines(s, xb + 250, 190, [(6, "mult, t, c, d,"), (7, "assign, u, t,"), (8, "add, p, b, a,")])
+    s.text(xb + 250, 270, "Line 7 copies t", size=11, fill=PURPLE, weight=600)
+    s.text(xb + 250, 286, "into u (dashed).", size=11, fill=PURPLE, weight=600)
 
-    s.rect(280, 70, 260, 234)
-    s.text(294, 94, "Is merging safe?", weight=700)
-    s.text(294, 124, "Briggs's test", size=13, weight=600)
-    s.text(294, 144, "The merged node would have 6", size=11, fill=MUTED)
-    s.text(294, 160, "neighbors of degree ≥ 3; it allows < 3.", size=11, fill=MUTED)
-    s.text(294, 180, "Refuse", size=13, fill=ORANGE, weight=700)
-    s.text(294, 212, "George's test, t1 into u1", size=13, weight=600)
-    s.text(294, 232, "Each neighbor of t1 already", size=11, fill=MUTED)
-    s.text(294, 248, "interferes with u1.", size=11, fill=MUTED)
-    s.text(294, 268, "Merge", size=13, fill=GREEN, weight=700)
-    s.text(294, 290, "(u1 into t1 fails: d1 and p1 miss t1.)", size=11, fill=MUTED)
+    classes = ["a1", "b1", "c1", "d1", "i1", "t1u1", "p1"]
+    pos = ring(xa + 125, 230, 95, classes)
+    for i, a in enumerate(classes):
+        for b in classes[i + 1:]:
+            s.line(*pos[a], *pos[b], stroke=LINE, sw=1)
+    for name, (x, y) in pos.items():
+        hot = name == "t1u1"
+        s.node(x, y, name, fill=PURPLE if hot else "#fff", stroke=PURPLE if hot else INK,
+               color="#fff" if hot else INK, r=21 if hot else 16, size=11)
+    code_lines(s, xa + 250, 190, [(6, "mult, t, c, d,"), (7, "assign, u, t,"), (8, "add, p, b, a,")], struck=(7,))
+    s.text(xa + 250, 270, "t and u share one", size=11, fill=PURPLE, weight=600)
+    s.text(xa + 250, 286, "register: no copy.", size=11, fill=PURPLE, weight=600)
 
-    s.rect(554, 70, 250, 234)
-    s.text(568, 94, "After merging", weight=700)
-    cx, cy = 679, 178
-    around = ring(cx, cy, 62, ["a1", "b1", "c1", "d1", "i1", "p1"])
-    for x, y in around.values():
-        s.line(cx, cy, x, y, stroke=LINE, sw=1.2)
-    for name, (x, y) in around.items():
-        s.node(x, y, name, r=14, size=11)
-    s.node(cx, cy, "t1u1", fill=PURPLE, stroke=PURPLE, color="#fff", r=21, size=11)
-    s.text(568, 270, "One register holds t and u, and", size=11, fill=MUTED)
-    s.text(568, 286, "the copy needs no instruction.", size=11, fill=MUTED)
+    s.text(20, 400, "Briggs's test", size=12, weight=700)
+    s.text(120, 400, "The merged node would have 6 neighbors of degree ≥ 3; the test allows fewer than 3.", size=12)
+    s.text(720, 400, "Refuse", size=12, weight=700, fill=ORANGE)
+    s.text(20, 422, "George's test", size=12, weight=700)
+    s.text(120, 422, "Every neighbor of t1 (a1 b1 c1 i1) already interferes with u1.", size=12)
+    s.text(720, 422, "Merge t1 into u1", size=12, weight=700, fill=GREEN)
+    s.text(120, 444, "(Merging the other way fails: d1 and p1 do not touch t1.)", size=12, fill=MUTED)
+    changed(s, 478, "t1 and u1 became one node, t1u1, and the copy on line 7 is gone.")
     s.save("walk_06_coalescing.svg")
 
 
+def rewrite(line):
+    # The instruction with every register-allocated variable renamed to its register.
+    toks = [t.strip() for t in line.split(",")]
+    return ", ".join(f"r{REG_OF[t]}" if t in REG_OF else t for t in toks[:-1]) + ","
+
+
 def walk_allocation():
-    s = Svg(700, 420)
-    heading(s, "7. Register allocation", "Briggs optimistic coloring of the 7 classes, k = 3.")
+    s = Svg(880, 520)
+    heading(s, "7. Register allocation", "Briggs optimistic coloring with k = G = 3 colors.")
+    xb, xa, pw = frame(s, 70, 330, "7 values, 3 registers", "registers assigned")
     classes = ["a1", "b1", "c1", "d1", "i1", "t1u1", "p1"]
     color = {"a1": -1, "b1": -1, "c1": -1, "d1": -1, "i1": 2, "t1u1": 1, "p1": 0}
+
+    def graph(cx, colored):
+        pos = ring(cx, 240, 95, classes)
+        for i, a in enumerate(classes):
+            for b in classes[i + 1:]:
+                s.line(*pos[a], *pos[b], stroke=LINE, sw=1)  # every class touches every other
+        for name, (px, py) in pos.items():
+            r = 21 if len(name) > 2 else 16
+            c = color[name] if colored else None
+            if c is None:
+                s.node(px, py, name, r=r, size=11)
+            elif c < 0:
+                s.node(px, py, name, fill="#fff", stroke=ORANGE, color=ORANGE, r=r, size=11)
+            else:
+                s.node(px, py, name, fill=REG[c], stroke=REG[c], color="#fff", r=r, size=11)
+
+    graph(xb + 140, False)
+    s.text(xb + 270, 200, "Every value", size=12, fill=MUTED)
+    s.text(xb + 270, 218, "touches all 6", size=12, fill=MUTED)
+    s.text(xb + 270, 236, "others, so at", size=12, fill=MUTED)
+    s.text(xb + 270, 254, "most 3 can get", size=12, fill=MUTED)
+    s.text(xb + 270, 272, "a register.", size=12, fill=MUTED)
+
+    graph(xa + 112, True)
+    body = list(range(6, 13))
+    renamed = [(k, rewrite(PROGRAM[k])) for k in body]
+    assert [l for k, l in renamed if k != 7] == ["mult, r1, c, d,", "add, r0, b, a,", "mult, d, b, b,",
+                                                "mult, b, r1, r0,", "add, r2, r2, 1,", "brlt, r2, 8, Loop,"]
+
+    def reg_color(t):
+        if t.startswith("r") and t[1:].isdigit():
+            return REG[int(t[1:])]
+        return ORANGE if t in MEMORY else INK
+
+    code_lines(s, xa + 222, 150, renamed, struck=(7,), colors=reg_color)
+    s.text(xa + 246, 310, "Line 7 was removed", size=11, fill=MUTED)
+    s.text(xa + 246, 326, "by coalescing.", size=11, fill=MUTED)
+
     x = 20
     for c in range(3):
-        s.add(f'<circle cx="{x + 6}" cy="{76}" r="6" fill="{REG[c]}"/>')
-        s.text(x + 16, 80, f"r{c}", size=12, fill=MUTED)
+        s.add(f'<circle cx="{x + 6}" cy="420" r="6" fill="{REG[c]}"/>')
+        s.text(x + 16, 424, f"r{c}", size=12, fill=MUTED)
         x += 50
-    s.add(f'<circle cx="{x + 6}" cy="{76}" r="6" fill="#fff" stroke="{ORANGE}" stroke-width="1.5"/>')
-    s.text(x + 16, 80, "spilled to memory", size=12, fill=MUTED)
-    pos = ring(190, 248, 120, classes)
-    for i, a in enumerate(classes):
-        for b in classes[i + 1:]:
-            s.line(*pos[a], *pos[b], stroke=LINE, sw=1.2)  # every class touches every other
-    for name, (px, py) in pos.items():
-        c = color[name]
-        r = 21 if len(name) > 2 else 17
-        if c < 0:
-            s.node(px, py, name, fill="#fff", stroke=ORANGE, color=ORANGE, r=r, size=11 if r > 17 else 12)
-        else:
-            s.node(px, py, name, fill=REG[c], stroke=REG[c], color="#fff", r=r, size=11 if r > 17 else 12)
-    x = 370
-    s.text(x, 120, "Every class touches all 6 others, so", size=12, fill=MUTED)
-    s.text(x, 138, "nothing simplifies with 3 colors.", size=12, fill=MUTED)
-    s.text(x, 170, "Push order", size=13, weight=700)
-    pushes = [("a1", "optimistic"), ("b1", "optimistic"), ("c1", "optimistic"), ("d1", "optimistic"),
-              ("i1", "degree 2 < 3"), ("t1u1", "degree 1 < 3"), ("p1", "degree 0 < 3")]
-    for k, (name, why) in enumerate(pushes):
-        s.text(x, 192 + 18 * k, name, size=12, family=MONO, weight=600)
-        s.text(x + 50, 192 + 18 * k, why, size=12, fill=MUTED)
-    s.text(x, 336, "Pop and color, last pushed first", size=13, weight=700)
-    s.text(x, 358, "p1 r0, t1u1 r1, i1 r2", size=12, family=MONO)
-    s.text(x, 378, "d1 c1 b1 a1: no color left, spill", size=12, family=MONO)
+    s.add(f'<circle cx="{x + 6}" cy="420" r="6" fill="#fff" stroke="{ORANGE}" stroke-width="1.5"/>')
+    s.text(x + 16, 424, "spilled, stays in memory", size=12, fill=MUTED)
+    s.text(20, 450, "No node has fewer than 3 neighbors, so Briggs pushes a1, b1, c1, d1 optimistically; i1, t1u1, p1 then", size=12)
+    s.text(20, 468, "simplify. Popping colors p1, t1u1 and i1. a1 to d1 find all 3 registers taken and spill.", size=12)
+    changed(s, 500, "t, u, p and i now live in registers r0 to r2. a, b, c and d stay in memory.")
     s.save("walk_07_allocation.svg")
 
 
 def walk_sethi_ullman():
-    s = Svg(640, 420)
+    s = Svg(640, 450)
     heading(s, "8. Sethi-Ullman ordering (not run by the pipeline)", "b = u * p, where p = b + a is used once and folds into the tree.")
 
     def tree(cx, left_first):
@@ -463,16 +506,20 @@ def walk_sethi_ullman():
             s.badge(x + 20, y - 14, str(lab), TEAL)
 
     s.rect(16, 70, 290, 236)
-    s.text(30, 92, "Before: needs 2 registers", weight=700)
+    s.text(30, 92, "Before", size=14, weight=700, fill=MUTED)
+    s.text(90, 92, "needs 2 registers", size=12, fill=MUTED)
     tree(161, False)
     s.rect(334, 70, 290, 236)
-    s.text(348, 92, "After one swap: needs 1", weight=700)
+    s.text(348, 92, "After", size=14, weight=700, fill=GREEN)
+    s.text(398, 92, "one swap, needs 1", size=12, fill=MUTED)
+    s.arrow(309, 188, 331, 188, sw=2)
     tree(479, True)
     s.text(20, 330, "Badge = label. A leaf is 1 on the left and 0 on the right, where it can be used", size=12, fill=MUTED)
     s.text(20, 348, "from memory. An inner node takes the larger label, or one more on a tie.", size=12, fill=MUTED)
     s.add(f'<rect x="16" y="362" width="608" height="46" rx="6" fill="none" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="5 4"/>')
     s.text(30, 381, "Implemented and tested (tests/test_sethi_ullman.cpp), but agu-opt does not run it:", size=12)
     s.text(30, 399, "the pipeline keeps p as its own web instead of folding it into b's tree.", size=12)
+    changed(s, 436, "u and b + a swapped sides, so the tree needs one register instead of two.")
     s.save("walk_08_sethi_ullman.svg")
 
 
@@ -527,14 +574,21 @@ def walk_sequence():
 GRAPH_POS = {"a": (110, 120), "b": (290, 120), "c": (110, 290), "d": (290, 290)}
 
 
-def access_edges(s, style):
+def access_edges(s, style, ox=0, oy=0, scale=1.0, badges=None):
+    def at(v):
+        x, y = GRAPH_POS[v]
+        return ox + (x - 110) * scale + 110, oy + (y - 120) * scale + 120
+
     for u, v, w in ACCESS_GRAPH:
-        (x1, y1), (x2, y2) = GRAPH_POS[u], GRAPH_POS[v]
+        (x1, y1), (x2, y2) = at(u), at(v)
         stroke, sw, dash = style(u, v)
         s.line(x1, y1, x2, y2, stroke=stroke, sw=sw, dash=dash)
         weight_label(s, (x1 + x2) / 2, (y1 + y2) / 2, w, INK)
-    for name, (x, y) in GRAPH_POS.items():
-        s.node(x, y, name, fill="#fff", stroke=ORANGE, color=ORANGE, r=18)
+        if badges and (u, v) in badges:
+            dx, dy = (0, -20) if y1 == y2 else (24, 0) if x1 == x2 else (-14, -16)
+            s.badge((x1 + x2) / 2 + dx, (y1 + y2) / 2 + dy, str(badges[(u, v)][0]), badges[(u, v)][1])
+    for name in GRAPH_POS:
+        s.node(*at(name), name, fill="#fff", stroke=ORANGE, color=ORANGE, r=18)
 
 
 def walk_access_graph():
@@ -553,54 +607,63 @@ def walk_access_graph():
 
 
 def walk_path_cover():
-    s = Svg(660, 340)
-    heading(s, "11. Greedy path cover", "Heaviest edge first; skip one that branches a path or closes a cycle.")
-    taken = {("a", "b"): 1, ("b", "d"): 2, ("c", "d"): 3}
-    access_edges(s, lambda u, v: (TEAL, 4, None) if (u, v) in taken else (LINE, 1.5, "5 4"))
-    for (u, v), k in taken.items():
-        (x1, y1), (x2, y2) = GRAPH_POS[u], GRAPH_POS[v]
-        dx, dy = (0, -22) if y1 == y2 else (30, 0)
-        s.badge((x1 + x2) / 2 + dx, (y1 + y2) / 2 + dy, str(k), TEAL)
-    x = 360
-    steps = [("1", "a-b 3", "take", TEAL), ("2", "b-d 3", "take", TEAL), ("3", "c-d 2", "take", TEAL),
-             ("4", "b-c 1", "skip: b already has two", MUTED)]
-    for k, (n, e, what, c) in enumerate(steps):
-        y = 110 + 24 * k
-        s.badge(x + 9, y - 4, n, c)
-        s.text(x + 26, y, e, size=12, family=MONO, weight=600)
-        s.text(x + 86, y, what, size=12, fill=c if c == MUTED else INK)
-    s.text(x, 222, "a-b and b-d tie at 3. The edge with less", size=12, fill=MUTED)
-    s.text(x, 240, "weight around it goes first: T(a-b) = 10,", size=12, fill=MUTED)
-    s.text(x, 258, "T(b-d) = 12 (Leupers & Marwedel).", size=12, fill=MUTED)
-    s.text(x, 290, "Path a-b-d-c, layout a b d c.", size=13, weight=700)
+    s = Svg(880, 450)
+    heading(s, "11. Greedy path cover", "Keep the heaviest edges that still form paths: no branching, no cycles.")
+    xb, xa, pw = frame(s, 70, 270, "every candidate edge", "one path")
+    order = {("a", "b"): (1, INK), ("b", "d"): (2, INK), ("c", "d"): (3, INK), ("b", "c"): (4, INK)}
+    access_edges(s, lambda u, v: (INK, 1.5, None), ox=xb - 40, oy=10, scale=0.8, badges=order)
+    x = xb + 270
+    s.text(x, 130, "Tried in order", size=12, weight=700)
+    for k, (e, w) in enumerate((("a-b", 3), ("b-d", 3), ("c-d", 2), ("b-c", 1))):
+        s.badge(x + 8, 152 + 22 * k - 4, str(k + 1), INK)
+        s.text(x + 24, 152 + 22 * k, f"{e}  {w}", size=12, family=MONO)
+
+    kept = {("a", "b"): (1, TEAL), ("b", "d"): (2, TEAL), ("c", "d"): (3, TEAL)}
+    access_edges(s, lambda u, v: (TEAL, 4, None) if (u, v) in kept else (LINE, 1.5, "5 4"),
+                 ox=xa - 40, oy=10, scale=0.8, badges=kept)
+    x = xa + 270
+    s.text(x, 130, "Kept 1, 2, 3", size=12, weight=700, fill=TEAL)
+    s.text(x, 152, "Skipped 4: b", size=12, fill=MUTED)
+    s.text(x, 170, "already has", size=12, fill=MUTED)
+    s.text(x, 188, "two neighbors", size=12, fill=MUTED)
+    s.text(x, 230, "Path", size=12, weight=700)
+    s.text(x, 250, "a-b-d-c", size=14, weight=700, family=MONO, fill=TEAL)
+
+    s.text(20, 372, "a-b and b-d tie at 3. The edge with less weight around it goes first: T(a-b) = 10, T(b-d) = 12", size=12)
+    s.text(20, 390, "(Leupers & Marwedel).", size=12)
+    changed(s, 424, "4 candidate edges became one path, a-b-d-c, which is the memory layout.")
     s.save("walk_11_path_cover.svg")
 
 
 def walk_layout_cost():
-    s = Svg(640, 380)
-    heading(s, "12. Layout and cost", "One address register, R = 1: neighbors are free, farther pairs pay their weight.")
+    s = Svg(880, 420)
+    heading(s, "12. Memory order and cost", "One address register, R = 1: a move to the next address is free, a longer one costs an instruction.")
+    xb, xa, pw = frame(s, 70, 250, "order of first use", "greedy path")
 
-    def row(y, label, layout, cost):
+    def row(x0, layout, cost):
         pos = {v: k for k, v in enumerate(layout)}
-        x0, step = 160, 80
-        s.text(20, y + 5, label, size=13, weight=700)
+        y, step, left = 230, 78, x0 + 60
         for u, v, w in ACCESS_GRAPH:
             a, b = sorted((pos[u], pos[v]))
             far = b - a > 1
-            xa, xb = x0 + a * step, x0 + b * step
+            xa_, xb_ = left + a * step, left + b * step
             h = 30 if not far else 30 + 50 * (b - a - 1)  # far arcs rise above the free ones
-            s.path(f"M{xa},{y - 16} C{xa},{y - 16 - h} {xb},{y - 16 - h} {xb},{y - 16}",
+            s.path(f"M{xa_},{y - 16} C{xa_},{y - 16 - h} {xb_},{y - 16 - h} {xb_},{y - 16}",
                    stroke=ORANGE if far else LINE, sw=2.5 if far else 1.5)
-            weight_label(s, (xa + xb) / 2, y - 16 - 0.75 * h, w, ORANGE if far else MUTED)
+            weight_label(s, (xa_ + xb_) / 2, y - 16 - 0.75 * h, w, ORANGE if far else MUTED)
+        s.text(x0 + 14, y + 34, "addr", size=11, fill=MUTED)
         for k, v in enumerate(layout):
-            s.rect(x0 + k * step - 22, y - 14, 44, 30, fill="#fff", stroke=ORANGE, sw=1.5, rx=4)
-            s.text(x0 + k * step, y + 6, v, size=14, fill=ORANGE, weight=700, anchor="middle", family=MONO)
-        s.text(500, y + 5, f"cost {cost}", size=14, weight=700, fill=ORANGE if cost > 1 else GREEN)
+            s.rect(left + k * step - 22, y - 14, 44, 30, fill="#fff", stroke=ORANGE, sw=1.5, rx=4)
+            s.text(left + k * step, y + 6, v, size=14, fill=ORANGE, weight=700, anchor="middle", family=MONO)
+            s.text(left + k * step, y + 34, str(k), size=11, fill=MUTED, anchor="middle", family=MONO)
+        s.text(x0 + 14, 304, "cost", size=13, fill=MUTED)
+        s.text(x0 + 52, 306, str(cost), size=24, weight=700, fill=ORANGE if cost > 1 else GREEN)
 
-    row(180, "First use", "abcd", 3)
-    row(310, "Greedy", "abdc", 1)
-    s.text(20, 358, "Brute force tries all 12 layouts, up to mirror image, and finds nothing below 1.",
-           size=12, fill=MUTED)
+    row(xb, "abcd", 3)
+    row(xa, "abdc", 1)
+    s.text(20, 346, "Gray arcs join neighbors and are free. Orange arcs are paid, once for each time the pair is accessed back to back.", size=12)
+    s.text(20, 366, "Brute force tries all 12 layouts, up to mirror image, and finds nothing below 1.", size=12)
+    changed(s, 398, "d moved next to b, so their 3 moves are free. Only b-c (1) is paid.")
     s.save("walk_12_layout_cost.svg")
 
 
@@ -616,13 +679,14 @@ CODE = {
 
 
 def walk_address_code():
-    s = Svg(640, 520)
+    s = Svg(640, 546)
     heading(s, "13. Address code", "Each access moves the AR by at most 1 for free; a longer move costs an ADAR or SBAR.")
     lh = 19
     for col, (name, layout) in enumerate((("first use", "a b c d"), ("greedy", "a b d c"))):
         x = 30 + col * 310
-        s.text(x, 86, name, size=13, weight=700)
-        s.text(x + 80, 86, layout, size=13, fill=ORANGE, weight=700, family=MONO)
+        s.text(x, 86, ("Before", "After")[col], size=14, weight=700, fill=(MUTED, GREEN)[col])
+        s.text(x + 62, 86, name, size=12, fill=MUTED)
+        s.text(x + 136, 86, layout, size=13, fill=ORANGE, weight=700, family=MONO)
         for k, line in enumerate(CODE[name]):
             y = 112 + k * lh
             if line.endswith(":"):
@@ -644,6 +708,7 @@ def walk_address_code():
                 s.text(x + 40, y, mode, size=12, family=MONO)
     s.text(20, 474, "ADAR and SBAR inside blocks: 3 and 1, equal to each layout's cost. With the back edge,", size=12, fill=MUTED)
     s.text(20, 492, "the greedy code has 2 against 3, and each loop iteration runs 1 against 3.", size=12, fill=MUTED)
+    changed(s, 530, "the 3 adjustments inside the loop are gone. Greedy pays 1 before the loop and 1 per pass.")
     s.save("walk_13_address_code.svg")
 
 

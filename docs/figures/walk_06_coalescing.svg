@@ -1,50 +1,114 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" width="820" height="320" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="820" height="320" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 500" width="880" height="500" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="880" height="500" fill="#fff"/>
 <text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">6. Coalescing</text>
-<text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">The copy u = t on line 7, with k = G = 3 colors.</text>
-<rect x="16" y="70" width="250" height="234" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
-<text x="30" y="94" font-size="13" fill="#222" text-anchor="start" font-weight="700">The copy</text>
-<path d="M80,142 C100,90 180,90 200,142" stroke="#7B5EA7" stroke-width="2" fill="none" stroke-dasharray="6 4"/>
-<circle cx="80" cy="160" r="17" fill="#7B5EA7" stroke="#7B5EA7" stroke-width="1.5"/>
-<text x="80" y="164.32" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">t1</text>
-<circle cx="200" cy="160" r="17" fill="#7B5EA7" stroke="#7B5EA7" stroke-width="1.5"/>
-<text x="200" y="164.32" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">u1</text>
-<text x="30" y="216" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">t1 touches  a1 b1 c1 i1</text>
-<text x="30" y="236" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">u1 touches  a1 b1 c1 d1 i1 p1</text>
-<text x="30" y="266" font-size="11" fill="#666" text-anchor="start" font-weight="400">Every one of those neighbors</text>
-<text x="30" y="282" font-size="11" fill="#666" text-anchor="start" font-weight="400">has degree 6 or 7.</text>
-<rect x="280" y="70" width="260" height="234" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
-<text x="294" y="94" font-size="13" fill="#222" text-anchor="start" font-weight="700">Is merging safe?</text>
-<text x="294" y="124" font-size="13" fill="#222" text-anchor="start" font-weight="600">Briggs's test</text>
-<text x="294" y="144" font-size="11" fill="#666" text-anchor="start" font-weight="400">The merged node would have 6</text>
-<text x="294" y="160" font-size="11" fill="#666" text-anchor="start" font-weight="400">neighbors of degree ≥ 3; it allows &lt; 3.</text>
-<text x="294" y="180" font-size="13" fill="#E8762C" text-anchor="start" font-weight="700">Refuse</text>
-<text x="294" y="212" font-size="13" fill="#222" text-anchor="start" font-weight="600">George's test, t1 into u1</text>
-<text x="294" y="232" font-size="11" fill="#666" text-anchor="start" font-weight="400">Each neighbor of t1 already</text>
-<text x="294" y="248" font-size="11" fill="#666" text-anchor="start" font-weight="400">interferes with u1.</text>
-<text x="294" y="268" font-size="13" fill="#3FA34D" text-anchor="start" font-weight="700">Merge</text>
-<text x="294" y="290" font-size="11" fill="#666" text-anchor="start" font-weight="400">(u1 into t1 fails: d1 and p1 miss t1.)</text>
-<rect x="554" y="70" width="250" height="234" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
-<text x="568" y="94" font-size="13" fill="#222" text-anchor="start" font-weight="700">After merging</text>
-<line x1="679" y1="178" x2="679.0" y2="116.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
-<line x1="679" y1="178" x2="732.6935750346352" y2="147.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
-<line x1="679" y1="178" x2="732.6935750346352" y2="209.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
-<line x1="679" y1="178" x2="679.0" y2="240.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
-<line x1="679" y1="178" x2="625.3064249653648" y2="209.00000000000003" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
-<line x1="679" y1="178" x2="625.3064249653648" y2="147.0" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/>
-<circle cx="679.0" cy="116.0" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
-<text x="679.0" y="119.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">a1</text>
-<circle cx="732.6935750346352" cy="147.0" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
-<text x="732.6935750346352" y="150.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">b1</text>
-<circle cx="732.6935750346352" cy="209.0" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
-<text x="732.6935750346352" y="212.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">c1</text>
-<circle cx="679.0" cy="240.0" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
-<text x="679.0" y="243.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">d1</text>
-<circle cx="625.3064249653648" cy="209.00000000000003" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
-<text x="625.3064249653648" y="212.96000000000004" font-size="11" fill="#222" text-anchor="middle" font-weight="600">i1</text>
-<circle cx="625.3064249653648" cy="147.0" r="14" fill="#fff" stroke="#222" stroke-width="1.5"/>
-<text x="625.3064249653648" y="150.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">p1</text>
-<circle cx="679" cy="178" r="21" fill="#7B5EA7" stroke="#7B5EA7" stroke-width="1.5"/>
-<text x="679" y="181.96" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">t1u1</text>
-<text x="568" y="270" font-size="11" fill="#666" text-anchor="start" font-weight="400">One register holds t and u, and</text>
-<text x="568" y="286" font-size="11" fill="#666" text-anchor="start" font-weight="400">the copy needs no instruction.</text>
+<text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">Merge the two ends of a copy into one node when that cannot cause a spill.</text>
+<rect x="20" y="70" width="398.0" height="300" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<text x="34" y="94" font-size="14" fill="#666" text-anchor="start" font-weight="700">Before</text>
+<text x="102" y="94" font-size="12" fill="#666" text-anchor="start" font-weight="400">8 webs, one copy</text>
+<rect x="462.0" y="70" width="398.0" height="300" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
+<text x="476.0" y="94" font-size="14" fill="#3FA34D" text-anchor="start" font-weight="700">After</text>
+<text x="535.0" y="94" font-size="12" fill="#666" text-anchor="start" font-weight="400">7 nodes, no copy</text>
+<line x1="426.0" y1="220.0" x2="454.0" y2="220.0" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="145.0" y1="135.0" x2="212.17514421272202" y2="162.82485578727798" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="145.0" y1="135.0" x2="240.0" y2="230.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="145.0" y1="135.0" x2="212.17514421272202" y2="297.175144212722" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="145.0" y1="135.0" x2="145.0" y2="325.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="145.0" y1="135.0" x2="77.82485578727797" y2="162.824855787278" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="145.0" y1="135.0" x2="77.824855787278" y2="297.175144212722" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="145.0" y1="135.0" x2="50.0" y2="230.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="212.17514421272202" y1="162.82485578727798" x2="240.0" y2="230.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="212.17514421272202" y1="162.82485578727798" x2="212.17514421272202" y2="297.175144212722" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="212.17514421272202" y1="162.82485578727798" x2="145.0" y2="325.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="212.17514421272202" y1="162.82485578727798" x2="77.82485578727797" y2="162.824855787278" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="212.17514421272202" y1="162.82485578727798" x2="77.824855787278" y2="297.175144212722" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="212.17514421272202" y1="162.82485578727798" x2="50.0" y2="230.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="240.0" y1="230.0" x2="212.17514421272202" y2="297.175144212722" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="240.0" y1="230.0" x2="145.0" y2="325.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="240.0" y1="230.0" x2="77.82485578727797" y2="162.824855787278" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="240.0" y1="230.0" x2="77.824855787278" y2="297.175144212722" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="240.0" y1="230.0" x2="50.0" y2="230.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="212.17514421272202" y1="297.175144212722" x2="145.0" y2="325.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="212.17514421272202" y1="297.175144212722" x2="77.82485578727797" y2="162.824855787278" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="212.17514421272202" y1="297.175144212722" x2="50.0" y2="230.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="145.0" y1="325.0" x2="77.82485578727797" y2="162.824855787278" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="145.0" y1="325.0" x2="77.824855787278" y2="297.175144212722" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="145.0" y1="325.0" x2="50.0" y2="230.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="77.82485578727797" y1="162.824855787278" x2="50.0" y2="230.0" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="77.824855787278" y1="297.175144212722" x2="50.0" y2="230.0" stroke="#7B5EA7" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round"/>
+<circle cx="145.0" cy="135.0" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="145.0" y="138.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">a1</text>
+<circle cx="212.17514421272202" cy="162.82485578727798" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="212.17514421272202" y="166.784855787278" font-size="11" fill="#222" text-anchor="middle" font-weight="600">b1</text>
+<circle cx="240.0" cy="230.0" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="240.0" y="233.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">c1</text>
+<circle cx="212.17514421272202" cy="297.175144212722" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="212.17514421272202" y="301.13514421272197" font-size="11" fill="#222" text-anchor="middle" font-weight="600">d1</text>
+<circle cx="145.0" cy="325.0" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="145.0" y="328.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">i1</text>
+<circle cx="77.824855787278" cy="297.175144212722" r="16" fill="#7B5EA7" stroke="#7B5EA7" stroke-width="1.5"/>
+<text x="77.824855787278" y="301.13514421272197" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">t1</text>
+<circle cx="50.0" cy="230.0" r="16" fill="#7B5EA7" stroke="#7B5EA7" stroke-width="1.5"/>
+<text x="50.0" y="233.96" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">u1</text>
+<circle cx="77.82485578727797" cy="162.824855787278" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="77.82485578727797" y="166.78485578727802" font-size="11" fill="#222" text-anchor="middle" font-weight="600">p1</text>
+<text x="286" y="190" font-size="11" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">6</text>
+<text x="294" y="190" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mult, t, c, d,</text>
+<text x="286" y="210" font-size="11" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">7</text>
+<text x="294" y="210" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, u, t,</text>
+<text x="286" y="230" font-size="11" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">8</text>
+<text x="294" y="230" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">add, p, b, a,</text>
+<text x="270" y="270" font-size="11" fill="#7B5EA7" text-anchor="start" font-weight="600">Line 7 copies t</text>
+<text x="270" y="286" font-size="11" fill="#7B5EA7" text-anchor="start" font-weight="600">into u (dashed).</text>
+<line x1="587.0" y1="135.0" x2="661.2739908344629" y2="170.76846882342033" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="587.0" y1="135.0" x2="679.6181516572733" y2="251.13948872584987" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="587.0" y1="135.0" x2="628.2189552161681" y2="315.5920424507298" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="587.0" y1="135.0" x2="545.7810447838319" y2="315.5920424507298" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="587.0" y1="135.0" x2="494.38184834272676" y2="251.13948872584987" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="587.0" y1="135.0" x2="512.7260091655371" y2="170.76846882342033" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="661.2739908344629" y1="170.76846882342033" x2="679.6181516572733" y2="251.13948872584987" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="661.2739908344629" y1="170.76846882342033" x2="628.2189552161681" y2="315.5920424507298" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="661.2739908344629" y1="170.76846882342033" x2="545.7810447838319" y2="315.5920424507298" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="661.2739908344629" y1="170.76846882342033" x2="494.38184834272676" y2="251.13948872584987" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="661.2739908344629" y1="170.76846882342033" x2="512.7260091655371" y2="170.76846882342033" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="679.6181516572733" y1="251.13948872584987" x2="628.2189552161681" y2="315.5920424507298" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="679.6181516572733" y1="251.13948872584987" x2="545.7810447838319" y2="315.5920424507298" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="679.6181516572733" y1="251.13948872584987" x2="494.38184834272676" y2="251.13948872584987" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="679.6181516572733" y1="251.13948872584987" x2="512.7260091655371" y2="170.76846882342033" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="628.2189552161681" y1="315.5920424507298" x2="545.7810447838319" y2="315.5920424507298" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="628.2189552161681" y1="315.5920424507298" x2="494.38184834272676" y2="251.13948872584987" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="628.2189552161681" y1="315.5920424507298" x2="512.7260091655371" y2="170.76846882342033" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="545.7810447838319" y1="315.5920424507298" x2="494.38184834272676" y2="251.13948872584987" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="545.7810447838319" y1="315.5920424507298" x2="512.7260091655371" y2="170.76846882342033" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<line x1="494.38184834272676" y1="251.13948872584987" x2="512.7260091655371" y2="170.76846882342033" stroke="#9AA0A6" stroke-width="1" stroke-linecap="round"/>
+<circle cx="587.0" cy="135.0" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="587.0" y="138.96" font-size="11" fill="#222" text-anchor="middle" font-weight="600">a1</text>
+<circle cx="661.2739908344629" cy="170.76846882342033" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="661.2739908344629" y="174.72846882342034" font-size="11" fill="#222" text-anchor="middle" font-weight="600">b1</text>
+<circle cx="679.6181516572733" cy="251.13948872584987" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="679.6181516572733" y="255.09948872584988" font-size="11" fill="#222" text-anchor="middle" font-weight="600">c1</text>
+<circle cx="628.2189552161681" cy="315.5920424507298" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="628.2189552161681" y="319.5520424507298" font-size="11" fill="#222" text-anchor="middle" font-weight="600">d1</text>
+<circle cx="545.7810447838319" cy="315.5920424507298" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="545.7810447838319" y="319.5520424507298" font-size="11" fill="#222" text-anchor="middle" font-weight="600">i1</text>
+<circle cx="494.38184834272676" cy="251.13948872584987" r="21" fill="#7B5EA7" stroke="#7B5EA7" stroke-width="1.5"/>
+<text x="494.38184834272676" y="255.09948872584988" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">t1u1</text>
+<circle cx="512.7260091655371" cy="170.76846882342033" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/>
+<text x="512.7260091655371" y="174.72846882342034" font-size="11" fill="#222" text-anchor="middle" font-weight="600">p1</text>
+<text x="728.0" y="190" font-size="11" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">6</text>
+<text x="736.0" y="190" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">mult, t, c, d,</text>
+<text x="728.0" y="210" font-size="11" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">7</text>
+<text x="736.0" y="210" font-size="12" fill="#666" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">assign, u, t,</text>
+<line x1="734.0" y1="206" x2="823.8" y2="206" stroke="#E8762C" stroke-width="2" stroke-linecap="round"/>
+<text x="728.0" y="230" font-size="11" fill="#666" text-anchor="end" font-weight="400" font-family="Consolas,Menlo,monospace">8</text>
+<text x="736.0" y="230" font-size="12" fill="#222" text-anchor="start" font-weight="400" font-family="Consolas,Menlo,monospace">add, p, b, a,</text>
+<text x="712.0" y="270" font-size="11" fill="#7B5EA7" text-anchor="start" font-weight="600">t and u share one</text>
+<text x="712.0" y="286" font-size="11" fill="#7B5EA7" text-anchor="start" font-weight="600">register: no copy.</text>
+<text x="20" y="400" font-size="12" fill="#222" text-anchor="start" font-weight="700">Briggs's test</text>
+<text x="120" y="400" font-size="12" fill="#222" text-anchor="start" font-weight="400">The merged node would have 6 neighbors of degree ≥ 3; the test allows fewer than 3.</text>
+<text x="720" y="400" font-size="12" fill="#E8762C" text-anchor="start" font-weight="700">Refuse</text>
+<text x="20" y="422" font-size="12" fill="#222" text-anchor="start" font-weight="700">George's test</text>
+<text x="120" y="422" font-size="12" fill="#222" text-anchor="start" font-weight="400">Every neighbor of t1 (a1 b1 c1 i1) already interferes with u1.</text>
+<text x="720" y="422" font-size="12" fill="#3FA34D" text-anchor="start" font-weight="700">Merge t1 into u1</text>
+<text x="120" y="444" font-size="12" fill="#666" text-anchor="start" font-weight="400">(Merging the other way fails: d1 and p1 do not touch t1.)</text>
+<text x="20" y="478" font-size="12" fill="#3FA34D" text-anchor="start" font-weight="700">What changed:</text>
+<text x="112" y="478" font-size="12" fill="#222" text-anchor="start" font-weight="400">t1 and u1 became one node, t1u1, and the copy on line 7 is gone.</text>
 </svg>

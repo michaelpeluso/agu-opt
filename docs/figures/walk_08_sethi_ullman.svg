@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="640" height="420" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 450" width="640" height="450" font-family="Inter,Helvetica,Arial,sans-serif"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker></defs><rect width="640" height="450" fill="#fff"/>
 <text x="20" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="700">8. Sethi-Ullman ordering (not run by the pipeline)</text>
 <text x="20" y="52" font-size="12" fill="#666" text-anchor="start" font-weight="400">b = u * p, where p = b + a is used once and folds into the tree.</text>
 <rect x="16" y="70" width="290" height="236" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
-<text x="30" y="92" font-size="13" fill="#222" text-anchor="start" font-weight="700">Before: needs 2 registers</text>
+<text x="30" y="92" font-size="14" fill="#666" text-anchor="start" font-weight="700">Before</text>
+<text x="90" y="92" font-size="12" fill="#666" text-anchor="start" font-weight="400">needs 2 registers</text>
 <line x1="161" y1="134" x2="91" y2="204" stroke="#222" stroke-width="1.5" stroke-linecap="round"/>
 <line x1="161" y1="134" x2="231" y2="204" stroke="#222" stroke-width="1.5" stroke-linecap="round"/>
 <line x1="231" y1="204" x2="191" y2="272" stroke="#222" stroke-width="1.5" stroke-linecap="round"/>
@@ -28,7 +29,9 @@
 <circle cx="111" cy="190" r="9" fill="#1E9E95"/>
 <text x="111" y="194" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">1</text>
 <rect x="334" y="70" width="290" height="236" rx="6" fill="#F7F8F9" stroke="none" stroke-width="1"/>
-<text x="348" y="92" font-size="13" fill="#222" text-anchor="start" font-weight="700">After one swap: needs 1</text>
+<text x="348" y="92" font-size="14" fill="#3FA34D" text-anchor="start" font-weight="700">After</text>
+<text x="398" y="92" font-size="12" fill="#666" text-anchor="start" font-weight="400">one swap, needs 1</text>
+<line x1="309" y1="188" x2="331" y2="188" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
 <line x1="479" y1="134" x2="409" y2="204" stroke="#222" stroke-width="1.5" stroke-linecap="round"/>
 <line x1="479" y1="134" x2="549" y2="204" stroke="#222" stroke-width="1.5" stroke-linecap="round"/>
 <line x1="409" y1="204" x2="369" y2="272" stroke="#222" stroke-width="1.5" stroke-linecap="round"/>
@@ -58,4 +61,6 @@
 <rect x="16" y="362" width="608" height="46" rx="6" fill="none" stroke="#9AA0A6" stroke-width="1.5" stroke-dasharray="5 4"/>
 <text x="30" y="381" font-size="12" fill="#222" text-anchor="start" font-weight="400">Implemented and tested (tests/test_sethi_ullman.cpp), but agu-opt does not run it:</text>
 <text x="30" y="399" font-size="12" fill="#222" text-anchor="start" font-weight="400">the pipeline keeps p as its own web instead of folding it into b's tree.</text>
+<text x="20" y="436" font-size="12" fill="#3FA34D" text-anchor="start" font-weight="700">What changed:</text>
+<text x="112" y="436" font-size="12" fill="#222" text-anchor="start" font-weight="400">u and b + a swapped sides, so the tree needs one register instead of two.</text>
 </svg>
