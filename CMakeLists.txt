@@ -6,8 +6,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # ---------------------------------------------------------------------------
-# No LLVM dependency. clang is invoked as an external front end by the Python
-# harness to emit .ll text, which src/ir/ parses itself. This tree builds with
+# No LLVM dependency. agu-opt invokes clang as an external front end to emit
+# .ll text, which src/ir/ parses itself. This tree builds with
 # any C++17 compiler on any platform.
 # ---------------------------------------------------------------------------
 
